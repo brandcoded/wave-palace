@@ -168,6 +168,18 @@ def test_upload_audio_rejects_non_mp3(artist_client):
     assert res.status_code == 400
 
 
+def test_upload_audio_rejects_oversized_file(artist_client, monkeypatch):
+    from app.api.routes import artist_submissions as routes
+
+    monkeypatch.setattr(routes, "_AUDIO_MAX_MB", 0)
+    res = artist_client.post(
+        "/api/artist-submissions/upload-audio",
+        files={"file": ("song.mp3", b"ID3", "audio/mpeg")},
+        headers=_headers(),
+    )
+    assert res.status_code == 413
+
+
 # ---------------------------------------------------------------------------
 # Admin review
 # ---------------------------------------------------------------------------

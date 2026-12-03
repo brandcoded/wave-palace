@@ -58,8 +58,8 @@ async def upload_song_audio(
     if file.content_type not in _AUDIO_TYPES:
         raise HTTPException(status_code=400, detail="Only MP3 files are accepted")
 
-    cl = request.headers.get("content-length")
-    if cl and int(cl) > _AUDIO_MAX_MB * 1024 * 1024:
+    # file.size is measured from the received bytes; the header can be absent.
+    if (file.size or 0) > _AUDIO_MAX_MB * 1024 * 1024:
         raise HTTPException(status_code=413, detail=f"File exceeds {_AUDIO_MAX_MB} MB limit")
 
     # Unapproved uploads accumulate under submissions/audio/ — cleanable by
