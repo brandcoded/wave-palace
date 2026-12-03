@@ -1,6 +1,6 @@
 # WavePalace — Claude Code Context
 
-Visual radio web app: curated music channels with cinematic backdrops, shareable
+Visual music player web app: curated music channels with cinematic backdrops, shareable
 as web links and VRChat playback URLs. Think Music Choice for VRChat lounges.
 
 Full docs: `HANDOFF.md` (architecture, env vars, deploy) · `AGENTS.md` (rules)

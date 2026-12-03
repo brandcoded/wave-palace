@@ -1,6 +1,6 @@
 # AGENTS.md — Instructions for coding agents working on WavePalace
 
-WavePalace is a visual radio web app: curated music/audio channels paired with
+WavePalace is a visual music player web app: curated music/audio channels paired with
 background visuals, with shareable web and VRChat playback links.
 
 ## Operating rules

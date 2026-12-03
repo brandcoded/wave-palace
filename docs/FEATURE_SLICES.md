@@ -6,7 +6,7 @@ Build one slice at a time. The MVP slice and mux service are implemented.
 
 As a listener or VRChat host, I can browse curated channels, push play on a
 channel, and immediately hear non-stop persistent streaming music — each channel
-behaves like a streaming radio station tuned by genre, mood, energy, theme, DJ,
+behaves like a streaming music player tuned by genre, mood, energy, theme, DJ,
 host, or event (similar to Music Choice). Tracks cycle automatically through the
 channel's playlist: when a track ends, the next starts with no user interaction,
 looping back to track 1 after the last. A track counter shows the current
@@ -224,7 +224,7 @@ and their impact at current scale (3 channels, stable playlists, no live events)
 
 | Limitation | Impact at current scale |
 |---|---|
-| VRChat worlds not synchronized — each listener starts MP4 at a different time | Low — listeners don't expect radio sync yet |
+| VRChat worlds not synchronized — each listener starts MP4 at a different time | Low — listeners don't expect synchronized playback yet |
 | Playlist updates require re-mux (1–15 min encode) | Low — stable playlists, infrequent changes |
 | Practical track limit ~15–20 per channel (MP4 length) | Low — current channels are well under limit |
 | Live events (Slice 4) completely blocked until VPS is live | **Hard dependency — the only blocking limitation** |

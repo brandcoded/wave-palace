@@ -2,20 +2,20 @@
 
 **App name:** WavePalace
 
-**One-sentence description:** A visual radio web app where listeners discover
+**One-sentence description:** A visual music player web app where listeners discover
 curated music channels that pair audio streams with channel art and shareable
 web and VRChat playback links.
 
 **Target users:** VRChat world owners and event hosts, digital lounge and party
 curators, DJs/selectors who want a stylish channel page, and listeners who want
-ambient visual radio for the web.
+an ambient visual music player for the web.
 
 **Problem solved:** It's hard to share a polished, visual, looping music channel
 that works both on the web and inside VRChat video players. WavePalace gives each
 channel a beautiful playback page and ready-to-paste links.
 
 **Core user action:** Browse channels → push play on a channel → listen to
-non-stop persistent streaming music (like a radio station tuned by genre, mood,
+non-stop persistent streaming music (like a music player tuned by genre, mood,
 energy, theme, DJ, host, or event) with channel art (static image) and channel/
 song info displayed → copy a web link or a VRChat playback link.
 
@@ -27,7 +27,7 @@ such as featured/sponsored channels is a future slice, not in the MVP.)
 - Polished landing page with hero + channel directory grid
 - Filter chips (genre, mood, energy, theme)
 - Channel detail/player page with push-play, non-stop persistent streaming
-  (each channel behaves like a streaming radio station — always playing, no
+  (each channel behaves like a streaming music player — always playing, no
   manual track selection required, similar to Music Choice)
 - Playlist cycling: tracks auto-advance on end, loop back to track 1 —
   no manual interaction required; track counter displays current position

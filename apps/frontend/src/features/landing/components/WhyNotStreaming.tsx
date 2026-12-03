@@ -42,7 +42,7 @@ export function WhyNotStreaming() {
           id="why-heading"
           className="mb-16 max-w-lg text-2xl font-light tracking-tight text-wp-white"
         >
-          Not a playlist. Not a streaming service. A radio station that&apos;s
+          Not a playlist. Not a streaming service. A music player that&apos;s
           always on.
         </h2>
 

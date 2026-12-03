@@ -22,7 +22,7 @@ class TrackItem(BaseModel):
 
 
 class Channel(BaseModel):
-    """A curated visual radio channel.
+    """A curated visual music player channel.
 
     audioUrl is the first track / primary stream used by the web player.
     playlist is the ordered list of tracks (url + title + artist) that cycle automatically.

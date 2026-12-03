@@ -10,6 +10,9 @@ All notable changes to this project are documented here.
 - `artist_submissions` collection, public upload + submit endpoints, admin review + placement endpoints
 - Backend tests in `test_artist_submissions.py`
 
+### Changed
+- WavePalace is described as a "visual music player" instead of "visual radio" in app copy, page titles, API description and project docs
+
 ### Security
 - Submitted `audio_url` must point at our own R2 `submissions/audio/` uploads
 

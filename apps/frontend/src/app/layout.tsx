@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "WavePalace — Visual radio for the web and VRChat",
+  title: "WavePalace — Visual music player for the web and VRChat",
   description:
     "Curated music channels, cinematic loops, and shareable playback links for lounges, worlds, parties, and late-night digital spaces.",
 };

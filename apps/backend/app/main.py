@@ -24,7 +24,7 @@ settings = get_settings()
 app = FastAPI(
     title="WavePalace API",
     version="0.1.0",
-    description="Visual radio channels for the web and VRChat.",
+    description="Visual music player channels for the web and VRChat.",
 )
 
 app.add_middleware(

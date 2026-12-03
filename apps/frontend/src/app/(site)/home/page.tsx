@@ -357,7 +357,7 @@ export default function HomePage() {
         <h1 className="mb-1 text-3xl font-semibold tracking-tight text-white">
           {greeting(user!.display_name.split(" ")[0])}
         </h1>
-        <p className="text-white/45">Your personal radio dashboard.</p>
+        <p className="text-white/45">Your personal music player dashboard.</p>
         {tasteReflection && (
           <p className="mt-1 text-sm text-white/35">
             Your sound: <span className="text-wave-300/70">{tasteReflection}</span>

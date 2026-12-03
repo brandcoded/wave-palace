@@ -146,7 +146,7 @@ Use these verbatim in copy, text overlays, and headlines:
 ## Key Objections to Address
 
 ### "Will WavePalace hurt my DSP streams or YouTube views?"
-WavePalace is not a DSP competitor. It's background radio in a venue that's always open. VRChat listeners are not choosing between WavePalace and Spotify — they're in a world, the music is ambient, they didn't open an app to listen. This is discovery exposure, not consumption that displaces DSP plays. The "Artist — Track Title" display sends people to Spotify, not away from it. No exclusivity — nothing prevents releasing or monetizing anything else.
+WavePalace is not a DSP competitor. It's a background music player in a venue that's always open. VRChat listeners are not choosing between WavePalace and Spotify — they're in a world, the music is ambient, they didn't open an app to listen. This is discovery exposure, not consumption that displaces DSP plays. The "Artist — Track Title" display sends people to Spotify, not away from it. No exclusivity — nothing prevents releasing or monetizing anything else.
 
 Frame: "Think of it as your music in a venue that's always open. The venue doesn't take your Spotify streams — it sends people to them."
 

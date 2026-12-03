@@ -305,7 +305,7 @@ s[f"A{nr}"].font = Font(name=FONT, bold=True, size=11, color=NAVY)
 notes = [
     "Drivers and pricing live on the Assumptions tab — edit the shaded cells to run scenarios.",
     "Licensing-light streams (host plans, done-for-you, white-label, affiliate, tips) are modeled first;",
-    "   listener subscriptions / ad-supported radio are excluded until music licensing is secured.",
+    "   listener subscriptions / ad-supported music player are excluded until music licensing is secured.",
     "Done-for-you and event packages are one-time (non-recurring) and excluded from MRR.",
     "Conservative MVP-stage assumptions; not a forecast — a sizing tool for prioritization.",
 ]

@@ -45,7 +45,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <RightsNotice />
           <div className="mt-6 flex items-center gap-4">
             <p className="text-xs text-white/40">
-              © {new Date().getFullYear()} WavePalace — Visual radio for the web and VRChat.
+              © {new Date().getFullYear()} WavePalace — Visual music player for the web and VRChat.
             </p>
             <Link href="/brand" className="text-xs text-white/30 transition hover:text-white/60">
               Brand Kit

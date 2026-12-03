@@ -7,7 +7,7 @@
 
 ## What WavePalace is
 
-Visual radio web app — curated music channels with cinematic backdrops, shareable as web links and VRChat playback URLs. Think Music Choice for VRChat lounges and digital spaces.
+Visual music player web app — curated music channels with cinematic backdrops, shareable as web links and VRChat playback URLs. Think Music Choice for VRChat lounges and digital spaces.
 
 **Not:** a Spotify clone, a live-streaming platform, a social network, or a CMS. Stay narrow.
 

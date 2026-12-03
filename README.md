@@ -1,6 +1,6 @@
 # WavePalace
 
-Visual radio channels for the web and VRChat. Curated music, cinematic loops,
+Visual music player channels for the web and VRChat. Curated music, cinematic loops,
 and shareable playback links for lounges, worlds, parties, and late-night
 digital spaces.
 
