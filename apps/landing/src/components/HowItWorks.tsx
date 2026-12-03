@@ -21,7 +21,7 @@ export function HowItWorks() {
           id="how-heading"
           className="mb-16 max-w-sm text-2xl font-light tracking-tight text-wp-white"
         >
-          Four steps from files to dial.
+          Four steps from files to player.
         </h2>
 
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">

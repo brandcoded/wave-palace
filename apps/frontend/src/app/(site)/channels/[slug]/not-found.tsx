@@ -8,7 +8,7 @@ export default function ChannelNotFound() {
         404
       </p>
       <h1 className="mt-3 text-3xl font-semibold tracking-tight">
-        This channel isn&apos;t on air
+        This channel isn&apos;t playing
       </h1>
       <p className="mt-3 text-white/60">
         It may be unpublished, removed, or the link may be incorrect.

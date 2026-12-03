@@ -63,7 +63,7 @@ drawtext parity) is the exact mechanism that burns a sponsor line into the MP4.
 | Surface | Impact | Note |
 |---|---|---|
 | Between-track sonic logo / sting | Low–moderate | 1–2s **between tracks only**, never over music. Far cleaner with AzuraCast (Slice 4) than the static mux → deferred to the Full Ad Stack |
-| Sponsored station ID | Moderate | "WavePalace, powered by X" once per loop |
+| Sponsored channel ID | Moderate | "WavePalace, powered by X" once per loop |
 
 ---
 
@@ -246,7 +246,7 @@ Scope:
 3. Intro/outro splash frames for evergreen (non-live) channels: mux concatenates
    a branded pre-roll and a loop/outro frame around the playlist MP4.
 4. Idle / inactivity card on the web player (after N minutes idle).
-5. Audio (opt-in, host-gated): between-track sonic logo + sponsored station ID
+5. Audio (opt-in, host-gated): between-track sonic logo + sponsored channel ID
    via AzuraCast jingle rotation (now cheap because Slice 4 provisioned
    AzuraCast). Never over music; between tracks only.
 6. Sponsor reporting dashboard in admin: GET /api/admin/sponsors/report —

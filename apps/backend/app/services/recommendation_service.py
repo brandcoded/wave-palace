@@ -7,6 +7,7 @@ from typing import Optional
 from app.repositories.channel_repository import ChannelRepository
 from app.repositories.follow_repository import FollowRepository
 from app.schemas.user import UserDocument
+from app.services.channel_service import PUBLIC_EXCLUDE, ChannelService
 
 
 def _as_list(val: object) -> list[str]:
@@ -24,6 +25,12 @@ def _as_list(val: object) -> list[str]:
     return [str(val)]
 
 
+def _recommendation(channel: dict, reason: Optional[str]) -> dict:
+    """The public channel shape plus a reason — never the raw stored document."""
+    public = ChannelService.to_public(channel)
+    return {**public.model_dump(mode="json", exclude=PUBLIC_EXCLUDE), "_reason": reason}
+
+
 class RecommendationService:
     def __init__(self, channel_repo: ChannelRepository, follow_repo: FollowRepository) -> None:
         self._channels = channel_repo
@@ -37,7 +44,10 @@ class RecommendationService:
         followed_slugs = {f.channel_slug for f in follows if f.confirmed}
 
         all_channels = await self._channels.list_channels()
-        published = [c for c in all_channels if c.get("isPublished") and c["slug"] not in followed_slugs]
+        published = [
+            c for c in all_channels
+            if c.get("isPublished") and c.get("audioUrl") and c["slug"] not in followed_slugs
+        ]
 
         if followed_slugs:
             followed_chans = [c for c in all_channels if c["slug"] in followed_slugs]
@@ -63,12 +73,12 @@ class RecommendationService:
                     result = []
                     for ch, _ in matched[:limit]:
                         reason = _find_reason(ch, followed_chans, tags)
-                        result.append({**ch, "_reason": reason})
+                        result.append(_recommendation(ch, reason))
                     return result
 
         # Fallback: top by play_count
         published.sort(key=lambda c: -(c.get("playCount") or 0))
-        return [{**c, "_reason": None} for c in published[:limit]]
+        return [_recommendation(c, None) for c in published[:limit]]
 
 
 def _find_reason(ch: dict, followed_chans: list[dict], tags: set) -> Optional[str]:

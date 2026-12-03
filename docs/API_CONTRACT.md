@@ -484,7 +484,7 @@ page.
 
 **Response `404`** — code not found, expired, or inactive:
 ```json
-{ "detail": "This code is no longer active — tune in at wavepalace.live" }
+{ "detail": "This code is no longer active — listen at wavepalace.live" }
 ```
 
 ---
@@ -987,6 +987,8 @@ Response: `200` `{ "ok": true }` · `404` if not found or wrong user.
 Response: `200` `{ "marked": 3 }`
 
 ### GET /api/me/recommendations
+
+Each item is the public Channel object (no `owner_ids` / `auto_publish`) plus `_reason`.
 Up to 6 channels. Tag-overlap scored against Slice 9 follows; falls back to top `playCount`.
 ```json
 { "recommendations": [{ "slug": "…", "title": "…", "_reason": "Because you follow Late Night House", …channel fields… }] }

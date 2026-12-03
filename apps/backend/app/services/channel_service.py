@@ -20,6 +20,9 @@ _IMPRESSION_CACHE: dict[str, float] = {}
 # play rate-limit window so the count decays faster when listeners leave).
 _LISTENER_WINDOW = 900
 
+# Admin-only fields never exposed on the public channel API (Slice 11).
+PUBLIC_EXCLUDE = {"owner_ids", "auto_publish"}
+
 
 def active_listener_count(slug: str) -> int:
     """Approximate number of unique listeners in the last 15 minutes for a channel.
@@ -63,7 +66,7 @@ class ChannelService:
         return channel
 
     @classmethod
-    def _to_public(cls, doc: dict) -> Channel:
+    def to_public(cls, doc: dict) -> Channel:
         channel = cls._with_live_sponsor(Channel.model_validate(doc))
         if channel.liveStreamUrl:
             channel = channel.model_copy(update={"vrchatPlaybackUrl": channel.liveStreamUrl})
@@ -91,14 +94,14 @@ class ChannelService:
                 continue
             if not self._matches(c, "theme", theme):
                 continue
-            result.append(self._to_public(c))
+            result.append(self.to_public(c))
         return result
 
     async def get_published_by_slug(self, slug: str) -> Channel | None:
         channel = await self._repository.get_by_slug(slug)
         if not channel or not channel.get("isPublished") or not self._is_valid(channel):
             return None
-        return self._to_public(channel)
+        return self.to_public(channel)
 
     # ------------------------------------------------------------------
     # Admin write

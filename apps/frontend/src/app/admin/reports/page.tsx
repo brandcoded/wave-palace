@@ -136,7 +136,7 @@ export default function ReportsPage() {
             <StatCard label="Qualified plays" value={report.totals.qualified_plays} hint={`${report.totals.plays_started} started`} />
             <StatCard label="Listener sessions" value={report.totals.unique_listeners} hint="Anonymous browser sessions" />
             <StatCard label="Listener minutes" value={report.totals.listener_minutes} hint="Counted in 15s steps" />
-            <StatCard label="Tuning hours" value={report.totals.aggregate_tuning_hours} hint="Aggregate" />
+            <StatCard label="Listening hours" value={report.totals.aggregate_tuning_hours} hint="Aggregate" />
           </div>
           <ReportTable
             title="Channels"

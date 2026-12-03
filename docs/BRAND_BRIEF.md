@@ -83,10 +83,10 @@ Plain, specific, present-tense.
 Use these verbatim in copy, text overlays, and headlines:
 
 - "A live set lasts a night. A channel lasts."
-- "Your music, on the dial, in every world that plays it."
-- "Your own station. No broadcast license required."
+- "Your music, playing in every world that adds your channel."
+- "Your own music player. No live set required."
 - "Your selections, given a home."
-- "The channel keeps you on the dial between events. When you go live, the audience is already there."
+- "The channel keeps you playing between events. When you go live, the audience is already there."
 - "Think of it as your music in a venue that's always open."
 - "You already know what belongs together. WavePalace gives that a URL."
 
@@ -99,7 +99,7 @@ Use these verbatim in copy, text overlays, and headlines:
 - Platforms: Spotify, SoundCloud, Instagram, Reddit.
 - Problem: Tracks sit silent on DSPs. Algorithm is unpredictable. No passive discovery path.
 - What works: Discovery without promotion effort. Attribution on every play (name on screen). Drives Spotify listens, doesn't replace them.
-- Pitch line: "Your music, on the dial, in every world that plays it."
+- Pitch line: "Your music, playing in every world that adds your channel."
 
 ### A2 — The Between-Sets DJ
 - Ages 22–38. House, techno, DNB, chill, hybrid sets.
@@ -118,9 +118,9 @@ Use these verbatim in copy, text overlays, and headlines:
 ### A4 — The Platform-Renter (Music Personality / Host)
 - Ages 22–42. Radio-brained, community-first, brand-aware.
 - Platforms: Twitch, YouTube, Instagram, VRChat events.
-- Problem: Platform owns the audience. Always starting from zero. No independent "station" concept.
-- What works: "Hosted by [Name]" on every listener's screen. Own the station, not just the show.
-- Pitch line: "Your own station. No broadcast license required."
+- Problem: Platform owns the audience. Always starting from zero. No music player of their own.
+- What works: "Hosted by [Name]" on every listener's screen. Own the music player, not just the show.
+- Pitch line: "Your own music player. No live set required."
 
 ---
 
@@ -155,7 +155,7 @@ Do NOT claim WavePalace contributes to DSP royalties — it doesn't. This is exp
 ### "Does a channel compete with my event worlds?"
 VRChat events succeed on presence and social energy, not content scarcity. A looping channel is not the same as being in the room with a DJ and a crowd reacting in real time. The channel is the between-events presence that keeps the host's audience warm. When Slice 4 ships (live events), the channel URL flips live — the people who already have it in their world are the guaranteed warm audience.
 
-Frame: "The channel keeps you on the dial between events. When you go live, the audience is already there."
+Frame: "The channel keeps you playing between events. When you go live, the audience is already there."
 
 ---
 
@@ -174,7 +174,7 @@ Previous attempts (VR Vibes et al.) were concepts that needed believers. WavePal
 - They relied on hype cycle momentum. WavePalace is useful without hype.
 - They were media companies. WavePalace is a platform.
 
-**Proof over promise:** Every outreach should arrive with evidence — a live channel URL, a screenshot of a channel playing in a world, a real creator's name on the dial. The absence of hype language is itself a differentiator.
+**Proof over promise:** Every outreach should arrive with evidence — a live channel URL, a screenshot of a channel playing in a world, a real creator's name on the player. The absence of hype language is itself a differentiator.
 
 ---
 

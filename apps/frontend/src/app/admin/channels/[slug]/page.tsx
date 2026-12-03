@@ -790,17 +790,24 @@ export default function ChannelEditPage() {
               onChange={(e) => setField("streamingActive", e.target.checked)}
               className="accent-cyan-400"
             />
-            Streaming active (VRChat uses live stream URL)
+            Streaming active (status flag for live streaming; does not change any link yet)
           </label>
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-white/50">Live stream URL for VRChat</label>
+            <label htmlFor="vrchatFallbackUrl" className="text-xs font-medium text-white/50">
+              VRChat fallback link
+            </label>
             <input
+              id="vrchatFallbackUrl"
               type="text"
               value={(form.vrchatFallbackUrl as string) ?? ""}
               onChange={(e) => setField("vrchatFallbackUrl", e.target.value)}
-              placeholder="https://…/live.m3u8 or .ts"
+              placeholder="https://…/channel.mp4"
               className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white outline-none focus:border-white/30"
             />
+            <p className="text-xs text-white/40">
+              Sent to followers in new-track alerts. It does not change the Copy VRChat Link
+              button. To use a host&apos;s own stream, use External Stream Passthrough below.
+            </p>
           </div>
 
           {/* Mux controls */}

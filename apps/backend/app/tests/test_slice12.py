@@ -532,3 +532,29 @@ def test_follows_legacy_doc_without_code_used():
     client = TestClient(app, raise_server_exceptions=True)
     assert client.get("/api/me/follows").status_code == 200
     assert client.get("/api/me/recommendations").status_code == 200
+
+
+def test_recommendations_expose_only_public_channel_fields():
+    channel_repo = SeedChannelRepository()
+    channel_repo._channels[0].update(
+        owner_ids=["secret-owner-id"],
+        auto_publish=False,
+        liveStreamUrl="https://host.example/live.ts",
+    )
+    rec_svc = RecommendationService(channel_repo, SeedFollowRepository())
+    app.dependency_overrides[get_recommendation_service] = lambda: rec_svc
+    app.dependency_overrides[get_current_user] = lambda: _make_user()
+    try:
+        with TestClient(app) as c:
+            res = c.get("/api/me/recommendations")
+    finally:
+        app.dependency_overrides.clear()
+
+    assert res.status_code == 200
+    assert "secret-owner-id" not in res.text
+    recs = {r["slug"]: r for r in res.json()["recommendations"]}
+    for rec in recs.values():
+        assert "owner_ids" not in rec and "auto_publish" not in rec
+        assert "_reason" in rec
+    first = recs[channel_repo._channels[0]["slug"]]
+    assert first["vrchatPlaybackUrl"] == "https://host.example/live.ts"

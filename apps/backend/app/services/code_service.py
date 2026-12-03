@@ -87,7 +87,7 @@ class CodeService:
         if doc is None or not doc.active:
             raise HTTPException(
                 status_code=404,
-                detail="This code is no longer active — tune in at wavepalace.live",
+                detail="This code is no longer active — listen at wavepalace.live",
             )
         now = datetime.now(tz=timezone.utc)
         if doc.expires_at:
@@ -98,7 +98,7 @@ class CodeService:
             if exp < now:
                 raise HTTPException(
                     status_code=404,
-                    detail="This code is no longer active — tune in at wavepalace.live",
+                    detail="This code is no longer active — listen at wavepalace.live",
                 )
         channel = await self._channel_repo.get_by_slug(doc.channel_slug)
         display_name = channel.get("title", doc.channel_slug) if channel else doc.channel_slug

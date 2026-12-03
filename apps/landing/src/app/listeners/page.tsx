@@ -10,7 +10,7 @@ import { Footer } from "@/components/Footer";
 export const metadata = {
   title: "WavePalace — Listen",
   description:
-    "Curated music channels that play continuously — in your browser, in VRChat worlds, no account required. No algorithm. Just the dial.",
+    "Curated music channels that play continuously — in your browser, in VRChat worlds, no account required. No algorithm. Just press play.",
 };
 
 export default function ListenersPage() {

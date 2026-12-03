@@ -3,7 +3,7 @@
 import { motion, useReducedMotion } from "framer-motion";
 
 const line1 = "No algorithm.".split(" ");
-const line2 = "Just the dial.".split(" ");
+const line2 = "Just press play.".split(" ");
 
 export function ListenerHero() {
   const shouldReduce = useReducedMotion();

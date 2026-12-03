@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here.
 
+## [0.21.1] — Wording and fixes
+
+### Changed
+- Radio-style wording ("station", "dial", "on air", "tune in") now matches "music player" in landing copy, emails, error messages and the brand brief; the Reports card reads "Listening hours" (API field names unchanged)
+- Admin channel editor: "Live stream URL for VRChat" is now "VRChat fallback link", with a description of what it does
+
+### Security
+- `GET /api/me/recommendations` returns the public channel shape, so owner IDs and other admin-only fields are no longer sent
+
 ## [0.21.0] — Slice 8: Play Metrics + Artist Reporting
 
 ### Added

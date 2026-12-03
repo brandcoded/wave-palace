@@ -69,7 +69,7 @@ def channel_live_email(
     html = f"""
 <div style="font-family:sans-serif;max-width:600px;margin:auto;color:#eee;background:#111;padding:32px;border-radius:12px;">
   <h2 style="color:#a78bfa;">{channel_name} is live!</h2>
-  <p><a href="{channel_url}" style="color:#a78bfa;">Tune in now</a></p>
+  <p><a href="{channel_url}" style="color:#a78bfa;">Listen now</a></p>
   {vrchat_block_html}
   <hr style="border-color:#333;margin-top:32px;"/>
   <p style="font-size:12px;color:#666;">
@@ -80,7 +80,7 @@ def channel_live_email(
 
     text = f"""{channel_name} is live on WavePalace!
 
-Tune in: {channel_url}{vrchat_block_text}
+Listen: {channel_url}{vrchat_block_text}
 
 Unsubscribe: {unsubscribe_url}
 """

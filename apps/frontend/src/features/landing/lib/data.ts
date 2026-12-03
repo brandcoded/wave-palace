@@ -15,7 +15,7 @@ export const steps = [
     body: "World builders embed it in one paste. Web listeners find you direct. The channel is always on.",
   },
   {
-    label: "Stay on the dial",
+    label: "Keep playing",
     headline: "Between events, after the set",
     body: "The audience that discovers you at 2am Tuesday stays for your live set on Friday. No resets.",
   },
@@ -32,7 +32,7 @@ export const personas = [
     tag: "Artist",
     title: "The Invisible Producer",
     body: "Tracks sitting silent on DSPs. Algorithm unpredictable. Discovery without promotion effort.",
-    pitch: "Your music, on the dial, in every world that plays it.",
+    pitch: "Your music, playing in every world that adds your channel.",
   },
   {
     tag: "Curator",
@@ -43,8 +43,8 @@ export const personas = [
   {
     tag: "Host",
     title: "The Platform-Renter",
-    body: "Platform owns the audience. Always starting from zero. No independent station concept.",
-    pitch: "Your own station. No broadcast license required.",
+    body: "Platform owns the audience. Always starting from zero. No music player of their own.",
+    pitch: "Your own music player. No live set required.",
   },
 ];
 

@@ -178,7 +178,7 @@ export function PlayerMock() {
                   border: "1px solid rgba(217,119,6,0.3)",
                 }}
               >
-                ● On Air
+                ● Now Playing
               </span>
             </div>
           </motion.div>
@@ -251,7 +251,7 @@ export function PlayerMock() {
               }}
             >
               <p className="text-xs leading-relaxed text-wp-muted">
-                One popular VRChat world. Your name on the dial. No one has to look you up.
+                One popular VRChat world. Your name on the player. No one has to look you up.
               </p>
             </div>
           </div>

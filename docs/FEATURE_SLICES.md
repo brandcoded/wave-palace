@@ -679,7 +679,7 @@ Full spec + build prompt in `docs/MONETIZATION_PLAN.md`.
 **Scope:** multi-sponsor weighted rotation (`Channel.sponsors: list`), web CPM
 measurement + nightly rollups, intro/outro splash frames (mux concat) for
 evergreen channels, idle/inactivity card, **opt-in** between-track audio stings +
-sponsored station ID (via AzuraCast jingle rotation — cheap once Slice 4 is
+sponsored channel ID (via AzuraCast jingle rotation — cheap once Slice 4 is
 provisioned), and a sponsor reporting dashboard
 (`GET /api/admin/sponsors/report`: impressions, clicks, QR scans, channel-time).
 
@@ -842,7 +842,7 @@ Rules:
 - Browser push and VRChat username are not shown at capture
 - SMS is not shown at capture
 - No account creation, username, password, or profile form
-- Expired/inactive codes show: "This code is no longer active — tune in at wavepalace.live"
+- Expired/inactive codes show: "This code is no longer active — listen at wavepalace.live"
 
 ### Follow submission and identity anchoring
 

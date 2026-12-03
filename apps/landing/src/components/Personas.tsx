@@ -17,7 +17,7 @@ export function Personas() {
           id="personas-heading"
           className="mb-16 max-w-[460px] text-2xl font-light leading-snug tracking-tight text-wp-white"
         >
-          Your music, on the dial, in every world that plays it.
+          Your music, playing in every world that adds your channel.
         </h2>
 
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">

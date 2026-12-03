@@ -70,7 +70,7 @@ class FollowService:
         if doc is None or not doc.active:
             raise HTTPException(
                 status_code=404,
-                detail="This code is no longer active — tune in at wavepalace.live",
+                detail="This code is no longer active — listen at wavepalace.live",
             )
         now = datetime.now(tz=timezone.utc)
         if doc.expires_at:
@@ -80,7 +80,7 @@ class FollowService:
             if exp < now:
                 raise HTTPException(
                     status_code=404,
-                    detail="This code is no longer active — tune in at wavepalace.live",
+                    detail="This code is no longer active — listen at wavepalace.live",
                 )
         return doc
 
