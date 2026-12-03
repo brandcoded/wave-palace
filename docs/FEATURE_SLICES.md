@@ -1021,9 +1021,9 @@ Grouped admin menu, tabbed channel editor, rebuild on publish and sponsor change
 
 ---
 
-## VRChat headcounts and group calendar list — COMPLETE (v0.23.0)
+## VRChat play counting and group calendar list — COMPLETE (v0.24.0)
 
-Per-channel world list with cached headcounts, and an ordered group calendar list. Event display waits for the live-events slice.
+Counted VRChat link (opt-in) and an ordered group calendar list. Event display waits for the live-events slice.
 
 ---
 

@@ -45,7 +45,6 @@ import type { TrackItem } from "@/features/channels/types/channel";
 import { GripVertical, Trash2, Plus, Loader2, CheckCircle, AlertTriangle, XCircle, AlertCircle } from "lucide-react";
 import Link from "next/link";
 import { CalendarSources } from "@/features/admin/components/CalendarSources";
-import { VRChatWorlds } from "@/features/admin/components/VRChatWorlds";
 
 const EDITOR_TABS = [
   { id: "content", label: "Content" },
@@ -854,17 +853,6 @@ export default function ChannelEditPage() {
           </div>
           {form.vrchatPlaybackUrl && (
             <p className="truncate text-xs text-white/30">{form.vrchatPlaybackUrl as string}</p>
-          )}
-        </section>
-
-        <section className={tab === "vrchat" ? "flex flex-col gap-3" : "hidden"}>
-          <h2 className="text-xs font-bold uppercase tracking-widest text-white/30">VRChat worlds</h2>
-          {tab === "vrchat" && (
-            <VRChatWorlds
-              slug={slug}
-              value={form.vrchatWorldIds ?? []}
-              onChange={(ids) => setField("vrchatWorldIds", ids)}
-            />
           )}
         </section>
 

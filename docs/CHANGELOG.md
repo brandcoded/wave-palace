@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here.
 
+## [0.24.0] — VRChat play counting
+
+### Added
+- `GET /api/vrchat/play/{slug}.mp4` counts the request and redirects to the channel video; `GET /api/metrics/vrchat` and a table in Listening reports
+- `VRCHAT_PLAY_COUNT_BASE_URL`: when set, public VRChat links use the counting link (off by default)
+
+### Removed
+- VRChat world-link headcounts and the VRChat sign-in (`VRCHAT_USERNAME`, `VRCHAT_PASSWORD`, `VRCHAT_TOTP_SECRET` are unused)
+
 ## [0.23.0] — VRChat headcounts and group calendar list
 
 ### Added

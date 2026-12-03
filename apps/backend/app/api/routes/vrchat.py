@@ -1,36 +1,42 @@
-"""VRChat world headcounts (staff only)."""
+"""Counted VRChat playback link and its report."""
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException
+from datetime import date
 
-from app.api.dependencies import get_channel_service, get_vrchat_service
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import RedirectResponse
+
+from app.api.dependencies import get_vrchat_play_service
 from app.core.auth import get_current_admin
-from app.services.channel_service import ChannelService
-from app.services.vrchat_service import VRChatService
+from app.services.metrics_service import resolve_range
+from app.services.vrchat_plays import VRChatPlayService
 
 router = APIRouter(tags=["vrchat"])
 
 
-@router.get("/api/admin/channels/{slug}/vrchat", dependencies=[Depends(get_current_admin)])
-async def channel_worlds(
+@router.api_route("/api/vrchat/play/{slug}.mp4", methods=["GET", "HEAD"])
+async def play(
     slug: str,
-    service: ChannelService = Depends(get_channel_service),
-    vrchat: VRChatService = Depends(get_vrchat_service),
-) -> dict:
-    channel = await service.get_raw_by_slug(slug)
-    if channel is None:
+    request: Request,
+    service: VRChatPlayService = Depends(get_vrchat_play_service),
+) -> RedirectResponse:
+    url = await service.target(slug)
+    if url is None:
         raise HTTPException(status_code=404, detail="Channel not found")
-    world_ids = channel.get("vrchatWorldIds") or []
-    await vrchat.refresh(world_ids)  # also verifies the sign-in when no worlds are listed
-    worlds = []
-    for world_id in world_ids:
-        cached = vrchat.cached_world(world_id)
-        worlds.append(
-            {
-                "id": world_id,
-                "name": cached["name"] if cached else None,
-                "occupants": cached["occupants"] if cached else None,
-            }
+    if request.method == "GET":
+        forwarded = request.headers.get("x-forwarded-for")
+        ip = forwarded.split(",")[0].strip() if forwarded else (
+            request.client.host if request.client else "unknown"
         )
-    return {"state": vrchat.state, "worlds": worlds}
+        await service.record(slug, ip)
+    return RedirectResponse(url, status_code=302, headers={"Cache-Control": "no-store"})
+
+
+@router.get("/api/metrics/vrchat", dependencies=[Depends(get_current_admin)])
+async def vrchat_report(
+    start: date | None = None,
+    end: date | None = None,
+    service: VRChatPlayService = Depends(get_vrchat_play_service),
+) -> list[dict]:
+    return await service.report(*resolve_range(start, end))

@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from urllib.parse import urlparse
 
+from app.services.vrchat_plays import counted_link
+
 _STREAM_EXTENSIONS = (".ts", ".mp4", ".m3u8")
 # Restreaming these breaks their terms of service, and VRChat can't use them here.
 _BLOCKED_DOMAINS = ("twitch.tv", "youtube.com", "youtu.be")
@@ -35,6 +37,6 @@ def follower_vrchat_url(channel: dict) -> str | None:
     return (
         channel.get("liveStreamUrl")
         or channel.get("vrchatFallbackUrl")
-        or channel.get("vrchatPlaybackUrl")
+        or counted_link(channel.get("slug", ""), channel.get("vrchatPlaybackUrl") or "")
         or None
     )

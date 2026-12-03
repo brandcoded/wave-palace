@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Download } from "lucide-react";
+import { VRChatPlaysTable } from "@/features/admin/components/VRChatPlaysTable";
 import { downloadUsageLog, getMetricsReport } from "@/features/admin/lib/adminApi";
 import type { MetricsReport, MetricTotals } from "@/features/admin/types/metrics";
 
@@ -104,7 +105,7 @@ export default function ReportsPage() {
     <div className="max-w-4xl">
       <h1 className="sr-only">Reports</h1>
       <p className="mb-6 text-sm text-white/40">
-        Web player only; VRChat listening is not measured. Internal metrics, not certified royalty
+        The figures below cover the web player; VRChat link opens are listed last. Internal metrics, not certified royalty
         data. A qualified play is 30 continuous seconds. Dates are UTC.
       </p>
 
@@ -160,6 +161,8 @@ export default function ReportsPage() {
           />
         </div>
       )}
+
+      <VRChatPlaysTable start={start} end={end} />
     </div>
   );
 }

@@ -1139,5 +1139,5 @@ internal metric.
 ## VRChat
 
 - `PATCH /api/admin/channels/{slug}` accepts `calendarSources` `[{group_id, label, sponsored}]` (group links or IDs, max 50, order kept). Not in public responses.
-- `GET /api/admin/channels/{slug}/vrchat` — staff. `{state, worlds: [{id, name, occupants}]}`.
-- `PATCH /api/admin/channels/{slug}` accepts `vrchatWorldIds` (IDs or world links, max 5; 422 otherwise).
+- `GET /api/vrchat/play/{slug}.mp4` — public. Counts, then 302 to the channel video.
+- `GET /api/metrics/vrchat?start&end` — staff. `[{channel_slug, channel_title, opens, connections}]`.

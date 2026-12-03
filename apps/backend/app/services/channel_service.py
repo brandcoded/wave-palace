@@ -5,6 +5,7 @@ from __future__ import annotations
 import time
 from datetime import datetime, timezone
 
+from app.services.vrchat_plays import counted_link
 from app.repositories.channel_repository import ChannelRepository
 from app.schemas.channel import Channel
 from app.schemas.sponsor import Sponsor, sponsor_is_live
@@ -70,6 +71,10 @@ class ChannelService:
         channel = cls._with_live_sponsor(Channel.model_validate(doc))
         if channel.liveStreamUrl:
             channel = channel.model_copy(update={"vrchatPlaybackUrl": channel.liveStreamUrl})
+        else:
+            channel = channel.model_copy(update={
+                "vrchatPlaybackUrl": counted_link(channel.slug, channel.vrchatPlaybackUrl)
+            })
         return channel
 
     async def list_published(

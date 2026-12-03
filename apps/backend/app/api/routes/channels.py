@@ -19,8 +19,6 @@ from app.services.channel_service import (
 )
 from app.services.follow_service import FollowService
 
-from app.api.dependencies import get_vrchat_service
-from app.services.vrchat_service import VRChatService
 
 router = APIRouter(prefix="/api/channels", tags=["channels"])
 
@@ -32,7 +30,6 @@ async def list_channels(
     theme: str | None = Query(default=None),
     service: ChannelService = Depends(get_channel_service),
     follow_svc: FollowService = Depends(get_follow_service),
-    vrchat: VRChatService = Depends(get_vrchat_service),
 ) -> list[Channel]:
     channels = await service.list_published(
         genre=genre, mood=mood, energy=energy, theme=theme
@@ -41,12 +38,10 @@ async def list_channels(
         follower_counts = await asyncio.gather(
             *[follow_svc.get_follower_count(c.slug) for c in channels]
         )
-        vrchat.refresh_soon([w for c in channels for w in c.vrchatWorldIds])
         channels = [
             c.model_copy(update={
                 "follower_count": fc,
                 "listener_count": active_listener_count(c.slug),
-                "worlds_count": vrchat.active_world_count(c.vrchatWorldIds),
             })
             for c, fc in zip(channels, follower_counts)
         ]
@@ -58,17 +53,14 @@ async def get_channel(
     slug: str,
     service: ChannelService = Depends(get_channel_service),
     follow_svc: FollowService = Depends(get_follow_service),
-    vrchat: VRChatService = Depends(get_vrchat_service),
 ) -> Channel:
     channel = await service.get_published_by_slug(slug)
     if channel is None:
         raise HTTPException(status_code=404, detail="Channel not found")
     fc = await follow_svc.get_follower_count(slug)
-    vrchat.refresh_soon(channel.vrchatWorldIds)
     return channel.model_copy(update={
         "follower_count": fc,
         "listener_count": active_listener_count(slug),
-        "worlds_count": vrchat.active_world_count(channel.vrchatWorldIds),
     })
 
 
