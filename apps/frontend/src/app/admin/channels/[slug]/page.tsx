@@ -45,6 +45,15 @@ import type { TrackItem } from "@/features/channels/types/channel";
 import { GripVertical, Trash2, Plus, Loader2, CheckCircle, AlertTriangle, XCircle, AlertCircle } from "lucide-react";
 import Link from "next/link";
 
+const EDITOR_TABS = [
+  { id: "content", label: "Content" },
+  { id: "look", label: "Look & sponsor" },
+  { id: "vrchat", label: "VRChat" },
+  { id: "access", label: "Hosts & access" },
+] as const;
+
+type EditorTab = (typeof EDITOR_TABS)[number]["id"];
+
 const API_BASE =
   process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") || "http://localhost:8000";
 
@@ -399,6 +408,7 @@ export default function ChannelEditPage() {
   const [muxElapsed, setMuxElapsed] = useState(0);
   const muxIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [tab, setTab] = useState<EditorTab>("content");
   const [codes, setCodes] = useState<AdminCode[]>([]);
   const [codesBusy, setCodesBusy] = useState(false);
   const [codeCopied, setCodeCopied] = useState<string | null>(null);
@@ -603,12 +613,12 @@ export default function ChannelEditPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
+      <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 -mx-2 mb-4 flex items-center justify-between gap-3 bg-black/90 px-2 py-3 backdrop-blur lg:top-0">
+        <div className="min-w-0">
           <Link href="/admin/channels" className="text-xs text-white/40 hover:text-white/70">
             ← Channels
           </Link>
-          <h1 className="mt-1 text-xl font-semibold text-white">{channel.title}</h1>
+          <h1 className="mt-1 truncate text-lg font-semibold text-white sm:text-xl">{channel.title}</h1>
         </div>
         <div className="flex items-center gap-3">
           <label className="flex items-center gap-2 text-sm text-white/60">
@@ -623,7 +633,7 @@ export default function ChannelEditPage() {
           <button
             onClick={handleSave}
             disabled={saving}
-            className="flex-1 sm:flex-none rounded-lg bg-white/10 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/20 disabled:opacity-50"
+            className="rounded-lg bg-white/10 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/20 disabled:opacity-50"
           >
             {saving ? "Saving…" : "Save"}
           </button>
@@ -661,9 +671,26 @@ export default function ChannelEditPage() {
         </div>
       )}
 
+      <div role="tablist" aria-label="Channel settings" className="mb-6 flex gap-1 overflow-x-auto border-b border-white/10">
+        {EDITOR_TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.id}
+            onClick={() => setTab(t.id)}
+            className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition ${
+              tab === t.id ? "border-wave-400 text-white" : "border-transparent text-white/50 hover:text-white"
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
       <div className="flex flex-col gap-8">
         {/* Channel info */}
-        <section className="flex flex-col gap-4">
+        <section className={tab === "content" ? "flex flex-col gap-4" : "hidden"}>
           <h2 className="text-xs font-bold uppercase tracking-widest text-white/30">Channel info</h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Title" name="title" form={form} setField={setField} />
@@ -711,7 +738,7 @@ export default function ChannelEditPage() {
         </section>
 
         {/* Cover image */}
-        <section className="flex flex-col gap-3">
+        <section className={tab === "content" ? "flex flex-col gap-3" : "hidden"}>
           <h2 className="text-xs font-bold uppercase tracking-widest text-white/30">Cover image</h2>
           {form.coverImageUrl && (
             <img
@@ -733,7 +760,7 @@ export default function ChannelEditPage() {
         </section>
 
         {/* Visual loop */}
-        <section className="flex flex-col gap-3">
+        <section className={tab === "content" ? "flex flex-col gap-3" : "hidden"}>
           <h2 className="text-xs font-bold uppercase tracking-widest text-white/30">Visual loop</h2>
           <Field label="Visual loop URL (MP4)" name="visualLoopUrl" form={form} setField={setField} />
           <UploadButton
@@ -748,7 +775,7 @@ export default function ChannelEditPage() {
         </section>
 
         {/* Tracks */}
-        <section className="flex flex-col gap-3">
+        <section className={tab === "content" ? "flex flex-col gap-3" : "hidden"}>
           <h2 className="text-xs font-bold uppercase tracking-widest text-white/30">Tracks</h2>
           <DndContext
             sensors={sensors}
@@ -779,7 +806,7 @@ export default function ChannelEditPage() {
         </section>
 
         {/* VRChat mux & streaming */}
-        <section className="flex flex-col gap-3">
+        <section className={tab === "vrchat" ? "flex flex-col gap-3" : "hidden"}>
           <h2 className="text-xs font-bold uppercase tracking-widest text-white/30">VRChat — mux &amp; streaming</h2>
 
           {/* Streaming toggle */}
@@ -829,7 +856,7 @@ export default function ChannelEditPage() {
         </section>
 
         {/* External Stream Passthrough */}
-        <section className="flex flex-col gap-3">
+        <section className={tab === "vrchat" ? "flex flex-col gap-3" : "hidden"}>
           <h2 className="text-xs font-bold uppercase tracking-widest text-white/30">External Stream Passthrough</h2>
           <label htmlFor="liveStreamUrl" className="text-xs font-medium text-white/50">
             External Stream URL
@@ -867,7 +894,7 @@ export default function ChannelEditPage() {
         </section>
 
         {/* Visualizer */}
-        <section className="flex flex-col gap-3">
+        <section className={tab === "look" ? "flex flex-col gap-3" : "hidden"}>
           <h2 className="text-xs font-bold uppercase tracking-widest text-white/30">Audio Visualizer</h2>
           <p className="text-xs text-white/40">Shown on the web player during playback. VRChat mux burns a white version into the video.</p>
 
@@ -930,7 +957,7 @@ export default function ChannelEditPage() {
         </section>
 
         {/* Video Renderer Template */}
-        <section className="flex flex-col gap-3">
+        <section className={tab === "look" ? "flex flex-col gap-3" : "hidden"}>
           <h2 className="text-xs font-bold uppercase tracking-widest text-white/30">Video Renderer Template</h2>
           <p className="text-xs text-white/40">Applied when rendering this channel&apos;s video stream overlay.</p>
           <div className="flex flex-col gap-2">
@@ -958,7 +985,7 @@ export default function ChannelEditPage() {
         </section>
 
         {/* Sponsor */}
-        <section className="flex flex-col gap-4">
+        <section className={tab === "look" ? "flex flex-col gap-4" : "hidden"}>
           <h2 className="text-xs font-bold uppercase tracking-widest text-white/30">Sponsor</h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
@@ -1074,7 +1101,7 @@ export default function ChannelEditPage() {
         </section>
 
         {/* URL checker */}
-        <section className="flex flex-col gap-3">
+        <section className={tab === "vrchat" ? "flex flex-col gap-3" : "hidden"}>
           <h2 className="text-xs font-bold uppercase tracking-widest text-white/30">URL health</h2>
           <p className="text-xs text-white/40">Check that all audio and video URLs are reachable and VRChat-compatible.</p>
           <button
@@ -1126,7 +1153,7 @@ export default function ChannelEditPage() {
         </section>
 
         {/* Ownership (Slice 11) */}
-        <section className="flex flex-col gap-4 border-t border-white/10 pt-6">
+        <section className={tab === "access" ? "flex flex-col gap-4" : "hidden"}>
           <h2 className="text-xs font-bold uppercase tracking-widest text-white/40">Ownership</h2>
 
           {moveToast && (
@@ -1237,7 +1264,7 @@ export default function ChannelEditPage() {
         </section>
 
         {/* Follow Codes */}
-        <section className="flex flex-col gap-4 border-t border-white/10 pt-6">
+        <section className={tab === "access" ? "flex flex-col gap-4 border-t border-white/10 pt-6" : "hidden"}>
           <div className="flex items-center justify-between">
             <h2 className="text-xs font-bold uppercase tracking-widest text-white/40">Follow Codes</h2>
             <button
@@ -1291,7 +1318,7 @@ export default function ChannelEditPage() {
         </section>
 
         {/* Danger zone */}
-        <section className="flex flex-col gap-3 border-t border-white/10 pt-6">
+        <section className={tab === "access" ? "flex flex-col gap-3 border-t border-white/10 pt-6" : "hidden"}>
           <h2 className="text-xs font-bold uppercase tracking-widest text-red-400/60">Danger zone</h2>
           {confirmDelete ? (
             <div className="flex items-center gap-3">

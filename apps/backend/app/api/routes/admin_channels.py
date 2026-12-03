@@ -8,20 +8,23 @@ from typing import Any
 
 from typing import Annotated
 
-from fastapi import APIRouter, Body, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Body, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app.api.dependencies import (
     get_channel_service,
+    get_optional_mux_service,
     get_notification_delivery_service,
     get_user_repository,
 )
+from app.api.routes.mux import start_channel_mux
 from app.core.auth import get_current_admin
 from app.core.config import Settings, get_settings
 from app.schemas.channel import Channel
 from app.schemas.sponsor import Sponsor
 from app.schemas.user import UserPublic
 from app.services.channel_service import ChannelService
+from app.services.mux_service import MuxService
 from app.services.notification_delivery_service import NotificationDeliveryService
 from app.services.url_validator import URLCheckResult, validate_urls
 from app.services.vrchat_link import follower_vrchat_url, normalize_live_stream_url
@@ -80,6 +83,26 @@ _OVERLAY_FIELDS = {
     "visualLoopUrl", "coverImageUrl", "playlist",
     "visualizer_style", "visualizer_theme", "visualizer_backdrop",
 }
+
+
+def _comparable(value: Any) -> Any:
+    """Drop empty values so "missing", None, "" and [] count as the same."""
+    if isinstance(value, dict):
+        return {k: _comparable(v) for k, v in value.items() if v not in (None, "", [])}
+    if isinstance(value, list):
+        return [_comparable(v) for v in value]
+    return None if value == "" else value
+
+
+def _video_changed(before: dict, patch: dict) -> bool:
+    """True when a field baked into the VRChat video actually differs.
+
+    The editor saves the whole form, so presence in the patch is not enough.
+    """
+    return any(
+        _comparable(patch[k]) != _comparable(before.get(k)) and (patch[k] or before.get(k))
+        for k in patch.keys() & _OVERLAY_FIELDS
+    )
 
 
 def _slugify(title: str) -> str:
@@ -181,10 +204,12 @@ async def bulk_set_streaming(
 async def update_channel(
     slug: str,
     body: ChannelPatchRequest,
+    background_tasks: BackgroundTasks,
     _: dict = Depends(get_current_admin),
     service: ChannelService = Depends(get_channel_service),
     delivery_svc: NotificationDeliveryService = Depends(get_notification_delivery_service),
     settings: Settings = Depends(get_settings),
+    mux_service: MuxService | None = Depends(get_optional_mux_service),
 ) -> dict:
     patch = {k: v for k, v in body.model_dump().items() if v is not None}
     if "liveStreamUrl" in patch:
@@ -192,24 +217,20 @@ async def update_channel(
             patch["liveStreamUrl"] = normalize_live_stream_url(patch["liveStreamUrl"])
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
-    if patch.keys() & _OVERLAY_FIELDS:
+    # Read before the write: needed to detect real changes, new tracks and publishing.
+    before = dict(await service.get_raw_by_slug(slug) or {})
+    if _video_changed(before, patch):
         patch["muxOutdated"] = True
-
-    # Capture old playlist URLs before write (for new-track detection)
-    old_playlist_urls: set[str] = set()
-    if "playlist" in patch:
-        old_ch = await service.get_raw_by_slug(slug)
-        if old_ch:
-            old_playlist_urls = {
-                t.get("url", "") for t in (old_ch.get("playlist") or []) if isinstance(t, dict)
-            }
+    old_playlist_urls: set[str] = {
+        t.get("url", "") for t in (before.get("playlist") or []) if isinstance(t, dict)
+    }
 
     updated = await service.update(slug, patch)
     if updated is None:
         raise HTTPException(status_code=404, detail="Channel not found")
 
     # Fire new-track notifications for added tracks
-    if "playlist" in patch and old_playlist_urls is not None:
+    if "playlist" in patch:
         new_playlist = patch["playlist"]
         added = [
             t for t in new_playlist
@@ -217,6 +238,11 @@ async def update_channel(
         ]
         if added:
             fire_new_track_notifications(delivery_svc, settings, updated, added)
+
+    # Going live with a stale VRChat video: rebuild it without a separate step.
+    published_now = patch.get("isPublished") is True and not before.get("isPublished")
+    if mux_service and published_now and updated.get("muxOutdated"):
+        start_channel_mux(slug, background_tasks, mux_service)
 
     return updated
 
@@ -236,9 +262,11 @@ async def delete_channel(
 @router.patch("/{slug}/sponsor", response_model=dict)
 async def update_channel_sponsor(
     slug: str,
+    background_tasks: BackgroundTasks,
     body: Annotated[Sponsor | None, Body()] = None,
     _: dict = Depends(get_current_admin),
     service: ChannelService = Depends(get_channel_service),
+    mux_service: MuxService | None = Depends(get_optional_mux_service),
 ) -> dict:
     sponsor_data = body.model_dump() if body is not None else None
     updated = await service.update(slug, {
@@ -247,6 +275,8 @@ async def update_channel_sponsor(
     })
     if updated is None:
         raise HTTPException(status_code=404, detail="Channel not found")
+    if mux_service and updated.get("isPublished"):
+        start_channel_mux(slug, background_tasks, mux_service)
     return updated
 
 

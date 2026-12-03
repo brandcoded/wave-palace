@@ -168,7 +168,7 @@ export default function AdminTakedownsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-white">Takedown Requests</h1>
+      <h1 className="sr-only">Takedown Requests</h1>
 
       {loading ? (
         <p className="text-white/40 text-sm">Loading…</p>

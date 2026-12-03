@@ -102,7 +102,7 @@ export default function ReportsPage() {
 
   return (
     <div className="max-w-4xl">
-      <h1 className="mb-2 text-xl font-semibold text-white">Reports</h1>
+      <h1 className="sr-only">Reports</h1>
       <p className="mb-6 text-sm text-white/40">
         Web player only; VRChat listening is not measured. Internal metrics, not certified royalty
         data. A qualified play is 30 continuous seconds. Dates are UTC.

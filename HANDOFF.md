@@ -67,6 +67,7 @@ wave-palace/
 | Pre-Slice 4 add-on | Streaming readiness + mux/stream toggle — `streamingActive` + `vrchatFallbackUrl` schema, admin toggle, bulk endpoint | `f34b343` |
 | 9 | Code Capture + Follow Intent + Notification Stack — 6-char codes, `/follow/[code]`, Discord OAuth, email double opt-in, `/follows`, admin `/admin/codes`, 19 backend tests | `459e67d` |
 | 9 add-on | Per-track mux codes burned into VRChat overlay | `94a0f49` |
+| Polish | Simpler admin, automatic VRChat rebuilds, mux sign-in check | v0.22.0 |
 | Legal | DMCA Takedown Form — public `/legal/takedown`, admin queue `/admin/takedowns`, SMTP email, 20 backend tests | `3104e62` |
 | Infra | MongoDB Atlas connected — `MONGODB_URI` set on Render, `pymongo[srv]` pinned, idempotent seed | `9574d94` |
 | **10** | **Identity & Roles** — opaque `wp_session` cookie, `UserDocument`/`SessionDocument`, Discord+email-link+password auth, `require_roles` guards, `/admin/users` page, 26 tests | main |

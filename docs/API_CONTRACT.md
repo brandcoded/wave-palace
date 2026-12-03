@@ -211,6 +211,8 @@ and is the most VRChat-compatible resolution.
 
 ### POST /api/channels/{slug}/mux
 
+**Auth:** admin or music director session (same for `POST /api/mux/all`). Publishing a stale channel and sponsor changes on live channels start this job automatically.
+
 Muxes a single channel synchronously, uploads the result to R2 at
 `muxed/{channel_id}/{slug}.mp4`, and returns the public URL. Suitable for
 one-off re-muxing; a single channel completes in ~20s.

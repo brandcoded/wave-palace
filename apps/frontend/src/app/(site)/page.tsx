@@ -28,7 +28,7 @@ export default function HomePage() {
             <ArrowRight className="h-4 w-4" />
           </Link>
           <a
-            href="#channels"
+            href="/listeners"
             className="rounded-full border border-white/15 bg-white/5 px-6 py-3 text-sm font-semibold text-white/80 transition hover:bg-white/10"
           >
             How it works
@@ -41,7 +41,7 @@ export default function HomePage() {
         <div className="mb-10">
           <SectionHeading
             eyebrow="The Directory"
-            title="Tune into a channel"
+            title="Pick a channel"
             description="Browse curated visual-audio channels by genre, mood, energy, and theme. Open one to play it in your browser and grab shareable web or VRChat links."
           />
         </div>

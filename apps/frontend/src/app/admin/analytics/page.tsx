@@ -85,7 +85,7 @@ export default function AdminAnalyticsPage() {
   if (loading) {
     return (
       <div className="space-y-6">
-        <h1 className="text-2xl font-bold text-white">Analytics</h1>
+        <h1 className="sr-only">Analytics</h1>
         <p className="text-white/40 text-sm">Loading…</p>
       </div>
     );
@@ -94,7 +94,7 @@ export default function AdminAnalyticsPage() {
   if (error || !data) {
     return (
       <div className="space-y-6">
-        <h1 className="text-2xl font-bold text-white">Analytics</h1>
+        <h1 className="sr-only">Analytics</h1>
         <p className="text-red-400 text-sm">{error ?? "Failed to load analytics."}</p>
       </div>
     );
@@ -107,7 +107,7 @@ export default function AdminAnalyticsPage() {
 
   return (
     <div className="space-y-8">
-      <h1 className="text-2xl font-bold text-white">Analytics</h1>
+      <h1 className="sr-only">Analytics</h1>
 
       {/* Summary stat cards */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">

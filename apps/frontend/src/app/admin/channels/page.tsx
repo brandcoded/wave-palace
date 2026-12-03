@@ -35,6 +35,11 @@ export default function AdminChannelsPage() {
   async function togglePublish(ch: AdminChannel) {
     const updated = await updateChannel(ch.slug, { isPublished: !ch.isPublished });
     setChannels((prev) => prev.map((c) => (c.slug === ch.slug ? { ...c, ...updated } : c)));
+    setMuxStatus(
+      updated.isPublished && updated.muxOutdated
+        ? `${ch.title} is published. Its VRChat video is updating in the background — refresh in a few minutes.`
+        : "",
+    );
   }
 
   async function handleMuxAll() {

@@ -32,4 +32,9 @@ def normalize_live_stream_url(value: str) -> str | None:
 
 def follower_vrchat_url(channel: dict) -> str | None:
     """The VRChat link to put in follower notifications."""
-    return channel.get("liveStreamUrl") or channel.get("vrchatFallbackUrl")
+    return (
+        channel.get("liveStreamUrl")
+        or channel.get("vrchatFallbackUrl")
+        or channel.get("vrchatPlaybackUrl")
+        or None
+    )

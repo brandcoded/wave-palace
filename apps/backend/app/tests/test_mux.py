@@ -14,6 +14,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.api.dependencies import get_mux_service
+from app.core.auth import get_current_admin
 from app.main import app
 from app.repositories.channel_repository import SeedChannelRepository
 from app.services.mux_service import MuxService
@@ -46,6 +47,7 @@ def mux_client() -> TestClient:
 
     svc = _make_mux_service()
     app.dependency_overrides[get_mux_service] = lambda: svc
+    app.dependency_overrides[get_current_admin] = lambda: {"sub": "admin"}
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()
@@ -54,6 +56,12 @@ def mux_client() -> TestClient:
 # ---------------------------------------------------------------------------
 # Route tests
 # ---------------------------------------------------------------------------
+
+
+def test_starting_a_mux_requires_sign_in(mux_client):
+    del app.dependency_overrides[get_current_admin]
+    assert mux_client.post("/api/channels/late-night-house/mux").status_code == 401
+    assert mux_client.post("/api/mux/all").status_code == 401
 
 
 def test_mux_channel_returns_202(mux_client):

@@ -2,6 +2,25 @@
 
 All notable changes to this project are documented here.
 
+## [0.22.0] — Simpler admin, automatic VRChat rebuilds
+
+### Changed
+- Admin menu is five areas (Review, Channels, Follow codes, Insights, Settings); related pages are tabs. URLs are unchanged
+- Channel editor is split into Content, Look & sponsor, VRChat and Hosts & access tabs, with Save pinned at the top
+- Publishing a channel with an outdated VRChat video, or changing the sponsor on a live one, rebuilds the video automatically
+- Saving a channel only marks its video outdated when something shown in the video actually changed
+- Public header drops the duplicate "Browse channels" button and fits phone screens; music directors now see the Admin link
+- Home page "How it works" goes to `/listeners` instead of repeating "Browse channels"
+
+### Added
+- Site-wide "page not found" and "something went wrong" screens
+
+### Fixed
+- New-track alerts include the channel's normal VRChat link when no fallback link is set
+
+### Security
+- `POST /api/channels/{slug}/mux` and `POST /api/mux/all` require a staff sign-in
+
 ## [0.21.1] — Wording and fixes
 
 ### Changed

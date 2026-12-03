@@ -103,7 +103,7 @@ export default function OptionsPage() {
 
   return (
     <div>
-      <h1 className="mb-6 text-xl font-semibold text-white">Submission Options</h1>
+      <h1 className="sr-only">Submission Options</h1>
       <div className="grid gap-5 sm:grid-cols-2">
         {FIELDS.map((f) => (
           <OptionList key={f} field={f} options={opts[f]} />

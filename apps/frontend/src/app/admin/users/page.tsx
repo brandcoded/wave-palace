@@ -200,7 +200,7 @@ export default function AdminUsersPage() {
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-semibold text-white">Users</h1>
+          <h1 className="sr-only">Users</h1>
           <p className="mt-0.5 text-sm text-white/40">
             Manage identities, roles, and access.
           </p>

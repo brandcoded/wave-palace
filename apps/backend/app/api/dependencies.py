@@ -41,6 +41,14 @@ def get_mux_service() -> MuxService:
     return MuxService(get_channel_repository(), R2Repository(_settings()), get_code_service())
 
 
+def get_optional_mux_service() -> MuxService | None:
+    """For automatic rebuilds: None when media storage is not configured."""
+    try:
+        return get_mux_service()
+    except RuntimeError:
+        return None
+
+
 @lru_cache
 def get_submission_service() -> SubmissionService:
     settings = _settings()

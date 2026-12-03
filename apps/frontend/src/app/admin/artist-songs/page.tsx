@@ -250,7 +250,7 @@ export default function ArtistSongsPage() {
 
   return (
     <div className="max-w-3xl">
-      <h1 className="mb-6 text-xl font-semibold text-white">Artist songs</h1>
+      <h1 className="sr-only">Artist songs</h1>
 
       <div className="mb-6 flex gap-1 border-b border-white/10">
         {TABS.map((t) => (

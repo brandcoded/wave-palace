@@ -12,26 +12,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <GradientBackdrop />
 
       <header className="sticky top-0 z-30 border-b border-white/5 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-4 sm:px-6">
           <Link href="/" className="group flex items-center gap-2">
             <Disc3 className="h-6 w-6 text-wave-400 transition-transform group-hover:rotate-90" />
             <span className="text-lg font-semibold tracking-tight">
               Wave<span className="text-gradient">Palace</span>
             </span>
           </Link>
-          <nav className="flex items-center gap-3">
+          <nav className="flex items-center gap-2 sm:gap-3">
             <CodeInput />
             <Link
               href="/submit"
               className="hidden sm:inline-flex rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium text-white/70 transition hover:bg-white/10 hover:text-white"
             >
               Submit
-            </Link>
-            <Link
-              href="/#channels"
-              className="hidden sm:inline-flex rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium text-white/80 transition hover:bg-white/10"
-            >
-              Browse channels
             </Link>
             <UserMenuIsland />
           </nav>

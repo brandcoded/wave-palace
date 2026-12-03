@@ -174,7 +174,7 @@ export default function SubmissionsPage() {
 
   return (
     <div>
-      <h1 className="mb-6 text-xl font-semibold text-white">Submissions</h1>
+      <h1 className="sr-only">Submissions</h1>
 
       {/* Tabs */}
       <div className="mb-6 flex gap-1 border-b border-white/10">

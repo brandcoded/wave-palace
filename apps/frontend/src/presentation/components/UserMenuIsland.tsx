@@ -38,7 +38,7 @@ export function UserMenuIsland() {
     return (
       <Link
         href="/admin/login"
-        className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium text-white/70 transition hover:bg-white/10 hover:text-white"
+        className="whitespace-nowrap rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium text-white/70 transition hover:bg-white/10 hover:text-white"
       >
         Sign in
       </Link>
@@ -49,6 +49,7 @@ export function UserMenuIsland() {
     <div className="relative">
       <button
         onClick={() => setOpen((o) => !o)}
+        aria-label={`Account menu for ${user.display_name}`}
         className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 transition hover:bg-white/10"
       >
         {user.avatar_url ? (
@@ -57,7 +58,7 @@ export function UserMenuIsland() {
         ) : (
           <User className="h-4 w-4 text-white/60" />
         )}
-        <span className="max-w-[90px] truncate text-xs font-medium text-white/80">
+        <span className="hidden max-w-[90px] truncate sm:inline text-xs font-medium text-white/80">
           {user.display_name}
         </span>
         {unread > 0 && (
@@ -92,7 +93,7 @@ export function UserMenuIsland() {
                 </span>
               )}
             </Link>
-            {user.roles.includes("admin") && (
+            {(user.roles.includes("admin") || user.roles.includes("music_director")) && (
               <Link
                 href="/admin"
                 onClick={() => setOpen(false)}

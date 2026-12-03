@@ -1,4 +1,4 @@
-"""Mux API routes — internal/admin use only (no auth for MVP).
+"""Mux API routes. Starting a job needs a staff session; status polling is open.
 
 POST /api/channels/{slug}/mux        — start a background mux job for one channel (returns 202)
 GET  /api/channels/{slug}/mux/status — poll the status of the single-channel job
@@ -19,6 +19,7 @@ import time
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 
 from app.api.dependencies import get_mux_service
+from app.core.auth import get_current_admin
 from app.services.mux_service import MuxService
 
 router = APIRouter(tags=["mux (internal)"])
@@ -36,14 +37,10 @@ _JOB: dict = {"running": False, "started_at": None, "finished_at": None, "channe
 _CHANNEL_JOBS: dict[str, dict] = {}
 
 
-@router.post("/api/channels/{slug}/mux", status_code=202, summary="Start background mux of one channel")
-async def mux_channel(
-    slug: str,
-    background_tasks: BackgroundTasks,
-    service: MuxService = Depends(get_mux_service),
-) -> dict:
+def start_channel_mux(slug: str, background_tasks: BackgroundTasks, service: MuxService) -> bool:
+    """Queue a background mux for one channel; False if one is already running."""
     if _CHANNEL_JOBS.get(slug, {}).get("state") == "running":
-        raise HTTPException(status_code=409, detail="Mux already running for this channel.")
+        return False
     _CHANNEL_JOBS[slug] = {
         "state": "running",
         "url": None,
@@ -52,6 +49,22 @@ async def mux_channel(
         "finished_at": None,
     }
     background_tasks.add_task(_run_mux_channel, slug, service)
+    return True
+
+
+@router.post(
+    "/api/channels/{slug}/mux",
+    status_code=202,
+    summary="Start background mux of one channel",
+    dependencies=[Depends(get_current_admin)],
+)
+async def mux_channel(
+    slug: str,
+    background_tasks: BackgroundTasks,
+    service: MuxService = Depends(get_mux_service),
+) -> dict:
+    if not start_channel_mux(slug, background_tasks, service):
+        raise HTTPException(status_code=409, detail="Mux already running for this channel.")
     return {"slug": slug, "status": "accepted", "poll": f"/api/channels/{slug}/mux/status"}
 
 
@@ -89,7 +102,12 @@ async def _run_mux_all(service: MuxService) -> None:
     _JOB["finished_at"] = time.time()
 
 
-@router.post("/api/mux/all", status_code=202, summary="Start background mux of all channels")
+@router.post(
+    "/api/mux/all",
+    status_code=202,
+    summary="Start background mux of all channels",
+    dependencies=[Depends(get_current_admin)],
+)
 async def mux_all(
     background_tasks: BackgroundTasks,
     service: MuxService = Depends(get_mux_service),

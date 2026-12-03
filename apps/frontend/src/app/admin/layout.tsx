@@ -3,34 +3,55 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Music2, Users, Settings, LogOut, Menu, X, AlertTriangle, Flag, BarChart2, ShieldCheck, ExternalLink, Hash, Home, Mic2, FileText } from "lucide-react";
+import { Music2, Users, Settings, LogOut, Menu, X, AlertTriangle, BarChart2, ExternalLink, Hash, Home, Inbox } from "lucide-react";
 import { AdminAuthProvider, useAdminAuth } from "@/features/admin/lib/adminAuth";
 
-const NAV_ALL = [
-  { href: "/admin/submissions", label: "Submissions", icon: Users,       roles: null },
-  { href: "/admin/artist-songs", label: "Artist songs", icon: Mic2,      roles: null },
-  { href: "/admin/channels",    label: "Channels",    icon: Music2,      roles: null },
-  { href: "/admin/codes",       label: "Codes",       icon: Hash,        roles: null },
-  { href: "/admin/analytics",   label: "Analytics",   icon: BarChart2,   roles: null },
-  { href: "/admin/reports",     label: "Reports",     icon: FileText,    roles: null },
-  { href: "/admin/takedowns",   label: "Takedowns",   icon: Flag,        roles: null },
-  { href: "/admin/options",     label: "Options",     icon: Settings,    roles: null },
-  { href: "/admin/users",       label: "Users",       icon: ShieldCheck, roles: ["admin"] as string[] },
+// Five areas; related pages sit side by side as tabs instead of separate menu items.
+const NAV: {
+  label: string;
+  icon: typeof Users;
+  tabs: { href: string; label: string; adminOnly?: boolean }[];
+}[] = [
+  {
+    label: "Review",
+    icon: Inbox,
+    tabs: [
+      { href: "/admin/submissions", label: "Channel proposals" },
+      { href: "/admin/artist-songs", label: "Artist songs" },
+      { href: "/admin/takedowns", label: "Takedowns" },
+    ],
+  },
+  { label: "Channels", icon: Music2, tabs: [{ href: "/admin/channels", label: "Channels" }] },
+  { label: "Follow codes", icon: Hash, tabs: [{ href: "/admin/codes", label: "Follow codes" }] },
+  {
+    label: "Insights",
+    icon: BarChart2,
+    tabs: [
+      { href: "/admin/analytics", label: "Overview" },
+      { href: "/admin/reports", label: "Listening reports" },
+    ],
+  },
+  {
+    label: "Settings",
+    icon: Settings,
+    tabs: [
+      { href: "/admin/options", label: "Options" },
+      { href: "/admin/users", label: "Users", adminOnly: true },
+    ],
+  },
 ];
 
-function NavLinks({ pathname, userRoles, onClick }: { pathname: string; userRoles: string[]; onClick?: () => void }) {
-  const visible = NAV_ALL.filter(
-    ({ roles }) => roles === null || roles.some((r) => userRoles.includes(r))
-  );
+function NavLinks({ pathname, onClick }: { pathname: string; onClick?: () => void }) {
   return (
     <>
-      {visible.map(({ href, label, icon: Icon }) => {
-        const active = pathname.startsWith(href);
+      {NAV.map(({ label, icon: Icon, tabs }) => {
+        const active = tabs.some((t) => pathname.startsWith(t.href));
         return (
           <Link
-            key={href}
-            href={href}
+            key={label}
+            href={tabs[0].href}
             onClick={onClick}
+            aria-current={active ? "page" : undefined}
             className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition ${
               active
                 ? "bg-white/10 text-white"
@@ -43,6 +64,31 @@ function NavLinks({ pathname, userRoles, onClick }: { pathname: string; userRole
         );
       })}
     </>
+  );
+}
+
+function SectionTabs({ pathname, userRoles }: { pathname: string; userRoles: string[] }) {
+  const section = NAV.find((n) => n.tabs.some((t) => pathname.startsWith(t.href)));
+  const tabs = section?.tabs.filter((t) => !t.adminOnly || userRoles.includes("admin")) ?? [];
+  if (tabs.length < 2) return null;
+  return (
+    <nav aria-label={`${section!.label} pages`} className="mb-6 flex gap-1 overflow-x-auto border-b border-white/10">
+      {tabs.map((t) => {
+        const active = pathname.startsWith(t.href);
+        return (
+          <Link
+            key={t.href}
+            href={t.href}
+            aria-current={active ? "page" : undefined}
+            className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition ${
+              active ? "border-wave-400 text-white" : "border-transparent text-white/50 hover:text-white"
+            }`}
+          >
+            {t.label}
+          </Link>
+        );
+      })}
+    </nav>
   );
 }
 
@@ -90,7 +136,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
           WavePalace Admin
         </p>
         <nav className="flex flex-col gap-1">
-          <NavLinks pathname={pathname} userRoles={roles} />
+          <NavLinks pathname={pathname} />
         </nav>
         <div className="mt-auto flex flex-col gap-1 px-3">
           {displayName && (
@@ -158,7 +204,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
               </button>
             </div>
             <nav className="flex flex-col gap-1">
-              <NavLinks pathname={pathname} userRoles={roles} onClick={() => setDrawerOpen(false)} />
+              <NavLinks pathname={pathname} onClick={() => setDrawerOpen(false)} />
             </nav>
             <div className="mt-auto flex flex-col gap-1 px-3">
               {displayName && (
@@ -183,7 +229,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
       )}
 
       {/* Main content */}
-      <main className="flex-1 overflow-auto p-4 pt-[calc(4rem+env(safe-area-inset-top))] lg:p-8">
+      <main className="min-w-0 flex-1 p-4 pt-[calc(4rem+env(safe-area-inset-top))] lg:p-8">
         {seedMode && (
           <div className="mb-6 flex items-start gap-3 rounded-xl border border-amber-400/30 bg-amber-400/10 p-4">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
@@ -200,6 +246,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
         )}
+        <SectionTabs pathname={pathname} userRoles={roles} />
         {children}
       </main>
     </div>

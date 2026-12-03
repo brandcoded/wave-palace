@@ -1015,6 +1015,12 @@ Code generation rules:
 
 ---
 
+## Admin simplification and automatic VRChat rebuilds — COMPLETE (v0.22.0)
+
+Grouped admin menu, tabbed channel editor, rebuild on publish and sponsor change, sign-in required to start a mux, not-found and error screens.
+
+---
+
 ## Legal / DMCA Takedown Form — COMPLETE
 
 ### Scope
