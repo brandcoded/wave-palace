@@ -37,7 +37,19 @@ def _is_trusted(url: str) -> bool:
         return False
 
 
-async def _check_one(url: str, is_video: bool) -> URLCheckResult:
+async def _fetch_headers(client: httpx.AsyncClient, url: str) -> httpx.Response:
+    """HEAD, falling back to a GET that never reads the body.
+
+    A live stream has no end, so downloading it would hang the check.
+    """
+    resp = await client.head(url)
+    if resp.status_code == 405:
+        async with client.stream("GET", url) as resp:
+            pass
+    return resp
+
+
+async def _check_one(url: str, is_video: bool, is_stream: bool = False) -> URLCheckResult:
     warnings: list[str] = []
     now = datetime.now(timezone.utc)
 
@@ -50,9 +62,7 @@ async def _check_one(url: str, is_video: bool) -> URLCheckResult:
     try:
         async with httpx.AsyncClient(follow_redirects=True, timeout=5.0) as client:
             try:
-                resp = await client.head(url)
-                if resp.status_code == 405:
-                    resp = await client.get(url)
+                resp = await _fetch_headers(client, url)
             except httpx.TimeoutException:
                 return URLCheckResult(
                     url=url,
@@ -82,7 +92,10 @@ async def _check_one(url: str, is_video: bool) -> URLCheckResult:
             if ct == "text/html":
                 warnings.append("URL returns HTML — likely a landing page, not a direct file")
 
-            if is_video:
+            if is_stream:
+                if parsed.path.lower().endswith(".m3u8"):
+                    warnings.append("HLS — only some VRChat players support it")
+            elif is_video:
                 if ct and ct not in VIDEO_CONTENT_TYPES:
                     warnings.append("Not MP4 — VRChat may reject this video")
                 elif not ct and not url.lower().endswith(".mp4"):
@@ -105,24 +118,27 @@ async def _check_one(url: str, is_video: bool) -> URLCheckResult:
 async def validate_urls(
     audio_urls: list[str],
     visual_loop_url: str | None,
+    live_stream_url: str | None = None,
 ) -> list[URLCheckResult]:
-    tasks: list[tuple[str, bool]] = [
-        (u, False) for u in audio_urls if u
+    tasks: list[tuple[str, bool, bool]] = [
+        (u, False, False) for u in audio_urls if u
     ]
     if visual_loop_url:
-        tasks.append((visual_loop_url, True))
+        tasks.append((visual_loop_url, True, False))
+    if live_stream_url:
+        tasks.append((live_stream_url, False, True))
 
     if not tasks:
         return []
 
     results = await asyncio.gather(
-        *[_check_one(url, is_video) for url, is_video in tasks],
+        *[_check_one(*task) for task in tasks],
         return_exceptions=True,
     )
 
     out: list[URLCheckResult] = []
     now = datetime.now(timezone.utc)
-    for (url, _), result in zip(tasks, results):
+    for (url, *_), result in zip(tasks, results):
         if isinstance(result, Exception):
             out.append(URLCheckResult(
                 url=url,

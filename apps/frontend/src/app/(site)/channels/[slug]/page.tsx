@@ -103,6 +103,12 @@ export default async function ChannelDetailPage({
               successMessage="VRChat link copied"
               variant="primary"
             />
+            {channel.liveStreamUrl && (
+              <p className="text-xs text-white/45">
+                The VRChat link plays the host&apos;s own external stream, which may differ from
+                what you hear here.
+              </p>
+            )}
 
             {(() => {
               const firstTrack = channel.playlist?.[0];

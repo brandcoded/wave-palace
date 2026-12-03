@@ -385,6 +385,7 @@ export default function ChannelEditPage() {
   const [form, setForm] = useState<Partial<AdminChannel>>({});
   const [tracks, setTracks] = useState<TrackRow[]>([]);
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
   const [muxing, setMuxing] = useState(false);
   const [muxStatus, setMuxStatus] = useState("");
   const [muxElapsed, setMuxElapsed] = useState(0);
@@ -503,9 +504,15 @@ export default function ChannelEditPage() {
     // owner_ids is managed via the invite/remove actions, not this form — drop it
     // so a content save can't clobber ownership changed since page load.
     const { owner_ids: _ownerIds, ...rest } = form;
-    await updateChannel(slug, { ...rest, playlist });
-    setSaving(false);
-    router.push("/admin/channels");
+    setSaveError("");
+    try {
+      await updateChannel(slug, { ...rest, playlist });
+      router.push("/admin/channels");
+    } catch (e) {
+      setSaveError(e instanceof Error ? e.message : "Failed to save");
+    } finally {
+      setSaving(false);
+    }
   }
 
   function formatElapsed(s: number): string {
@@ -614,6 +621,12 @@ export default function ChannelEditPage() {
           </button>
         </div>
       </div>
+
+      {saveError && (
+        <p role="alert" className="mb-6 rounded-lg border border-red-400/30 bg-red-400/10 p-3 text-sm text-red-300">
+          {saveError}
+        </p>
+      )}
 
       {channel.muxOutdated && (
         <div className="mb-6 rounded-lg border border-amber-400/30 bg-amber-400/5 p-4">
@@ -797,6 +810,44 @@ export default function ChannelEditPage() {
           </div>
           {form.vrchatPlaybackUrl && (
             <p className="truncate text-xs text-white/30">{form.vrchatPlaybackUrl as string}</p>
+          )}
+        </section>
+
+        {/* External Stream Passthrough */}
+        <section className="flex flex-col gap-3">
+          <h2 className="text-xs font-bold uppercase tracking-widest text-white/30">External Stream Passthrough</h2>
+          <label htmlFor="liveStreamUrl" className="text-xs font-medium text-white/50">
+            External Stream URL
+          </label>
+          <div className="flex gap-2">
+            <input
+              id="liveStreamUrl"
+              type="url"
+              value={form.liveStreamUrl ?? ""}
+              onChange={(e) => setField("liveStreamUrl", e.target.value)}
+              placeholder="https://stream.vrcdn.live/live/{key}.ts"
+              className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white outline-none focus:border-white/30"
+            />
+            {form.liveStreamUrl && (
+              <button
+                type="button"
+                onClick={() => setField("liveStreamUrl", "")}
+                className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white/70 transition hover:bg-white/10"
+              >
+                Clear
+              </button>
+            )}
+          </div>
+          <p className="text-xs text-white/40">
+            When set, the channel&apos;s VRChat link becomes this URL. Leave blank to use WavePalace
+            mux or streaming. Links already pasted into a world do not change. Save to apply.
+          </p>
+          {form.liveStreamUrl && (
+            <p className="rounded-lg border border-amber-400/20 bg-amber-400/5 px-3 py-2 text-xs text-amber-300">
+              WavePalace has no control over this stream&apos;s uptime. If the external stream goes
+              down, this channel will go dark for VRChat players. No title or sponsor overlay is
+              added to it.
+            </p>
           )}
         </section>
 

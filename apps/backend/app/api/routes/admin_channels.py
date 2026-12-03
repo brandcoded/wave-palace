@@ -24,6 +24,7 @@ from app.schemas.user import UserPublic
 from app.services.channel_service import ChannelService
 from app.services.notification_delivery_service import NotificationDeliveryService
 from app.services.url_validator import URLCheckResult, validate_urls
+from app.services.vrchat_link import follower_vrchat_url, normalize_live_stream_url
 
 import logging
 
@@ -66,7 +67,7 @@ def fire_new_track_notifications(
             channel_name=channel.get("title", slug),
             new_tracks=added,
             channel_url=f"{origin}/channels/{slug}",
-            vrchat_url=channel.get("vrchatFallbackUrl"),
+            vrchat_url=follower_vrchat_url(channel),
         )
     )
     _notify_tasks.add(task)
@@ -119,6 +120,7 @@ class ChannelPatchRequest(BaseModel):
     isPublished: bool | None = None
     streamingActive: bool | None = None
     vrchatFallbackUrl: str | None = None
+    liveStreamUrl: str | None = None  # "" clears it
     owner_ids: list[str] | None = None
     auto_publish: bool | None = None
     visualizer_style: str | None = None
@@ -185,6 +187,11 @@ async def update_channel(
     settings: Settings = Depends(get_settings),
 ) -> dict:
     patch = {k: v for k, v in body.model_dump().items() if v is not None}
+    if "liveStreamUrl" in patch:
+        try:
+            patch["liveStreamUrl"] = normalize_live_stream_url(patch["liveStreamUrl"])
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
     if patch.keys() & _OVERLAY_FIELDS:
         patch["muxOutdated"] = True
 
@@ -322,7 +329,7 @@ async def validate_channel_urls(
 
     visual_loop_url: str | None = ch.get("visualLoopUrl") or None
 
-    return await validate_urls(audio_urls, visual_loop_url)
+    return await validate_urls(audio_urls, visual_loop_url, ch.get("liveStreamUrl"))
 
 
 @router.post("/{slug}/notify", response_model=dict)
@@ -348,6 +355,6 @@ async def manual_notify_channel(
         channel_name=ch.get("title", slug),
         new_tracks=tracks,
         channel_url=f"{origin}/channels/{slug}",
-        vrchat_url=ch.get("vrchatFallbackUrl"),
+        vrchat_url=follower_vrchat_url(ch),
         ignore_throttle=True,
     )

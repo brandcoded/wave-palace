@@ -165,7 +165,11 @@ export async function updateChannel(
     method: "PATCH",
     body: JSON.stringify(data),
   });
-  if (!res.ok) throw new Error("Failed to update channel");
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    const detail = (err as { detail?: unknown }).detail;
+    throw new Error(typeof detail === "string" ? detail : "Failed to update channel");
+  }
   return res.json();
 }
 

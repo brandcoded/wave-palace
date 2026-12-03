@@ -358,7 +358,13 @@ Lightweight enough to ship alongside the admin dashboard. Depends on Slice 3
 
 ### Slice 3 add-on: External Stream Passthrough
 
-**Status: 🔲 NOT STARTED · No VPS required · Small effort**
+**Status: ✅ COMPLETE (v0.20.0) · No VPS required**
+
+As built: only tier 1 of the routing chain below is enforced. Without a
+`liveStreamUrl` the public API serves the stored `vrchatPlaybackUrl` as before.
+Reachability is reported by the editor's "Check URLs" button rather than
+blocking the save, so a host's stream may be offline when it is configured.
+VRChat links already pasted into a world do not change.
 
 A creator already has a VRChat-compatible stream running — a VRCDN URL, an
 OBS → personal RTMP server → HTTP-TS output, or any direct `.ts` or `.mp4`

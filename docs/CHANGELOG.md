@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented here.
 
+## [0.20.0] — External Stream Passthrough
+
+### Added
+- `liveStreamUrl` on Channel; admin editor section with Clear button and uptime warning
+- While set, public `vrchatPlaybackUrl` and follower notifications use the external stream; the stored URL is untouched
+- "Check URLs" includes the external stream
+- Note on the channel page when the VRChat link is an external stream
+
+### Fixed
+- URL check no longer downloads the body when a host refuses `HEAD` (a live stream would never finish)
+- Channel editor shows save errors instead of staying on "Saving…"
+
 ## [0.19.0] — Artist song submissions
 
 ### Added

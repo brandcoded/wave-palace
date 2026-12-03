@@ -1083,3 +1083,11 @@ Admin. `{ "status": "approved" | "rejected" | "pending", "reviewer_notes": null 
 Admin. `{ "channel_slug": "…" }`. Appends `{url, title, artist}` to the playlist, sets
 `muxOutdated`, notifies followers. 404 unknown submission/song/channel · 409 not
 approved, or already on that channel.
+
+## External Stream Passthrough
+
+`PATCH /api/admin/channels/{slug}` accepts `liveStreamUrl`: a direct https
+`.ts`, `.mp4` or `.m3u8` URL; `""` clears it. 422 on any other value, including
+Twitch and YouTube hosts. While set, `GET /api/channels` and
+`GET /api/channels/{slug}` return it as `vrchatPlaybackUrl` (and as
+`liveStreamUrl`). `POST /api/admin/channels/{slug}/validate-urls` includes it.

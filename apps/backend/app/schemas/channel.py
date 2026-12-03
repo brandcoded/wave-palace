@@ -54,6 +54,9 @@ class Channel(BaseModel):
     muxLastAt: datetime | None = None
     streamingActive: bool = False
     vrchatFallbackUrl: str | None = None
+    # External Stream Passthrough: when set, replaces vrchatPlaybackUrl in public
+    # responses. VRChat only — the web player keeps using the playlist.
+    liveStreamUrl: str | None = None
     # Slice 11 — Host Onboarding & Ownership (admin-only; stripped from public API)
     owner_ids: list[str] = Field(default_factory=list)
     auto_publish: bool = True

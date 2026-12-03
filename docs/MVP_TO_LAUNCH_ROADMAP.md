@@ -35,7 +35,7 @@ Add slices one at a time per `FEATURE_SLICES.md`. Slice order:
 | 3 add-on | Track metadata schema + now-playing display | ✅ COMPLETE — `TrackItem` playlist contract, web overlay, and VRChat MP4 timed now-playing text shipped | None |
 | 3 add-on | Play count event tracking | ✅ COMPLETE (v0.7.0) | None |
 | 5 | Media URL validation & compatibility checker | ✅ COMPLETE (v0.8.0) — `POST /api/admin/channels/{slug}/validate-urls` | None |
-| 3 add-on | External Stream Passthrough (`liveStreamUrl` + admin UI) | 🔲 NOT STARTED | Slice 3 admin dashboard · no VPS · admin pastes VRCDN/OBS/.ts URL · VRChat-only passthrough · interim path before Slice 4 Link-In |
+| 3 add-on | External Stream Passthrough (`liveStreamUrl` + admin UI) | ✅ COMPLETE (v0.20.0) | Slice 3 admin dashboard · no VPS · VRChat-only passthrough · interim path before Slice 4 Link-In |
 | 6 | Sponsor Primitive (thin monetization) | ✅ COMPLETE (v0.9.0) | Slice 3 ✅ (admin) — no VPS dep |
 | **Pre-Slice 4 add-on** | **Streaming readiness + mux/stream toggle** | **✅ COMPLETE** | `streamingActive` + `vrchatFallbackUrl` schema · admin per-channel toggle + bulk toggle · no VPS dep · activation = flag flip |
 | Pre-Slice 4 | Hetzner VPS provisioning (AzuraCast + SRS + FFmpeg) | ⬜ DEFERRED | ~2–3 hrs · CPX32 FSN1 ~$51/mo with backups · see `docs/VPS_PROVISIONING.md` · provision when live events are priority |

@@ -24,7 +24,7 @@ Full status: `docs/STATUS.md` (canonical) — this file carries a compact copy.
 | 2 add-on | Artist song submissions (`/artists` page, MP3 upload, `/admin/artist-songs` queue, add-to-playlist) | ✅ COMPLETE |
 | 3 | Music director admin dashboard | ✅ COMPLETE |
 | 3 add-on | Play count event tracking | ✅ COMPLETE |
-| 3 add-on | External Stream Passthrough (`liveStreamUrl` + admin UI, no VPS) | ⬜ NOT STARTED |
+| 3 add-on | External Stream Passthrough (`liveStreamUrl` + admin UI, no VPS) | ✅ COMPLETE |
 | 6 | Sponsor Primitive (thin monetization) | ✅ COMPLETE |
 | **Pre-Slice 4 add-on** | **Streaming readiness + mux/stream toggle (schema + admin UI, no VPS dep)** | **✅ COMPLETE** |
 | Pre-Slice 4 add-on | VRChat Operator Polling (instance counts, platform status, CalendarSource schema stub, no VPS) | ⬜ NOT STARTED |

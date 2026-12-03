@@ -57,6 +57,7 @@ wave-palace/
 | 3 add-on | Web player now-playing display ("Artist — Track Title" per track) | main (pre-Slice 2) |
 | 2 | DJ / Artist submission form — public form → pending queue, profile image upload | v0.6.0 |
 | 2 add-on | Artist song submissions — `/artists` page, MP3 upload, `/admin/artist-songs` queue, add-to-playlist | v0.19.0 |
+| 3 add-on | External Stream Passthrough — `liveStreamUrl`, admin editor field, public VRChat link override | v0.20.0 |
 | 3 | Music director admin dashboard — JWT auth, submission review, channel CRUD, drag-to-reorder, R2 uploads | v0.7.0 |
 | 3 add-on | Play count event tracking (`POST /api/channels/{slug}/play`) | v0.7.0 |
 | 3 | Admin UI mobile parity | `88a40a5` |
@@ -75,7 +76,6 @@ wave-palace/
 
 | Slice | Feature | Depends on |
 |---|---|---|
-| 3 add-on | External Stream Passthrough (`liveStreamUrl` + admin UI) | Slice 3 ✅ — no VPS |
 | Pre-Slice 4 | Hetzner CPX32 FSN1 VPS provisioning | ⬜ DEFERRED — provision when live events are priority |
 | 4 | Live event streaming — Link-In + Ingest Keys | Slice 3 ✅ + VPS provisioned |
 | 4 add-on | Event Sponsorship (QR bridge + sponsor frame) | Slice 6 `sponsor` object + Slice 4 streaming path |
@@ -83,7 +83,7 @@ wave-palace/
 | 8 | Play Metrics + Artist Reporting | Slice 3 add-ons ✅ + Slice 9 ✅ |
 | 12 | Host Dashboard | ⬜ PLANNED — Slice 11 ✅ · scoped `/host` area: own channels, tracks, analytics, edits · uses `require_channel_owner` + `get_channels_by_owner` |
 
-**Slices 6, 7, 9, 10, 11, Pre-Slice 4 add-on, and DMCA are all complete.** The next build options are: **Slice 12 — Host Dashboard** (the scoped `/host` area; everything it needs — ownership, `require_channel_owner`, `get_channels_by_owner` — shipped in Slice 11), **External Stream Passthrough** (small, no VPS), **Slice 8 artist reporting**, or **provision Hetzner VPS → Slice 4 live events**. Rationale + copy-paste build prompts: `docs/MONETIZATION_PLAN.md`.
+**Slices 6, 7, 9, 10, 11, Pre-Slice 4 add-on, and DMCA are all complete.** The next build options are: **Slice 12 — Host Dashboard** (the scoped `/host` area; everything it needs — ownership, `require_channel_owner`, `get_channels_by_owner` — shipped in Slice 11), **Slice 8 artist reporting**, or **provision Hetzner VPS → Slice 4 live events**. Rationale + copy-paste build prompts: `docs/MONETIZATION_PLAN.md`.
 
 > **Note on auth:** "Introduce auth before dashboard/submission write paths" (roadmap §3) is delivered by **Slice 10** (real user identity + stackable roles). **Slice 11** adds channel ownership (`owner_ids`) and the invite flow on top; **Slice 12** (host dashboard) is the remaining piece of the host program.
 
@@ -96,13 +96,13 @@ All VRChat playback currently served from mux MP4 (`vrchatFallbackUrl`) on R2.
 until Slice 4 (live events) becomes a priority — CPX32 FSN1 at ~$51/mo is a
 meaningful ongoing cost before the product generates revenue.
 
-**VRChat URL routing chain (three tiers, evaluated in order):**
+**VRChat URL routing chain (target design — only tier 1 is enforced in code today; otherwise the public API serves the stored `vrchatPlaybackUrl`, which the mux writes):**
 1. `liveStreamUrl` set → external passthrough (creator's infrastructure — VRCDN, OBS/.ts, .mp4)
 2. `streamingActive = true` → WavePalace live stream (`live/{slug}.ts` via SRS on VPS)
 3. Default → mux MP4 (`vrchatFallbackUrl` on R2)
 
 **Schema fields (pre-Slice 4 add-on + Slice 3 add-on):**
-- `liveStreamUrl: str | None` — Slice 3 add-on · admin-settable via channel editor · VRChat-only (web player uses `playlist` MP3s regardless) · no overlay burned in · cleared when reverting to mux/streaming
+- `liveStreamUrl: str | None` — Slice 3 add-on · admin-settable via channel editor · VRChat-only (web player uses `playlist` MP3s regardless) · no overlay burned in · cleared with the editor's Clear button
 - `streamingActive: bool = False` — pre-Slice 4 add-on · controls tier 2 routing · default False (all channels start on mux)
 - `vrchatFallbackUrl: str | None` — pre-Slice 4 add-on · permanent mux MP4 URL · populated by `POST /api/mux/all` · never overwritten by streaming cutover
 

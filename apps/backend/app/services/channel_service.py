@@ -62,6 +62,13 @@ class ChannelService:
             return channel.model_copy(update={"sponsor": None})
         return channel
 
+    @classmethod
+    def _to_public(cls, doc: dict) -> Channel:
+        channel = cls._with_live_sponsor(Channel.model_validate(doc))
+        if channel.liveStreamUrl:
+            channel = channel.model_copy(update={"vrchatPlaybackUrl": channel.liveStreamUrl})
+        return channel
+
     async def list_published(
         self,
         genre: str | None = None,
@@ -84,14 +91,14 @@ class ChannelService:
                 continue
             if not self._matches(c, "theme", theme):
                 continue
-            result.append(self._with_live_sponsor(Channel.model_validate(c)))
+            result.append(self._to_public(c))
         return result
 
     async def get_published_by_slug(self, slug: str) -> Channel | None:
         channel = await self._repository.get_by_slug(slug)
         if not channel or not channel.get("isPublished") or not self._is_valid(channel):
             return None
-        return self._with_live_sponsor(Channel.model_validate(channel))
+        return self._to_public(channel)
 
     # ------------------------------------------------------------------
     # Admin write
