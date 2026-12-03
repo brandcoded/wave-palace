@@ -19,6 +19,7 @@ class TrackItem(BaseModel):
     url: str
     title: str = ""
     artist: str = ""
+    isrc: str = ""  # optional; appears in the usage log export
 
 
 class Channel(BaseModel):

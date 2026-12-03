@@ -697,7 +697,14 @@ Slice 3 add-ons feeds directly into this dashboard.
 - Channel popularity ranking
 - Privacy-respecting — no user accounts required, no PII stored
 
-## Future slice 8: Play Metrics + Artist Reporting
+## Slice 8: Play Metrics + Artist Reporting — ✅ COMPLETE (v0.21.0, phases 1–4)
+
+As built: reports aggregate `play_events` directly; the rollup endpoint stores
+per-channel daily totals and needs an external cron. Artists and hosts are
+matched by name (case-insensitive) because neither has an ID yet. ISRC is an
+optional playlist field. Phase 5 (overlay metrics) and `/api/metrics/events/{id}`
+are not built: there are no campaigns or events until Slice 4. No VRChat
+listening is measured.
 
 Collect structured play and engagement events across web and VRChat contexts,
 roll them up into per-artist, per-channel, per-host, and per-event reports, and

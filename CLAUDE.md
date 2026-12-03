@@ -35,7 +35,7 @@ Full status: `docs/STATUS.md` (canonical) — this file carries a compact copy.
 | 5 | Media URL validation & compatibility checker | ✅ COMPLETE |
 | 6B | Full Ad Stack (rotation, CPM, audio stings, reporting) | ⬜ AFTER Slice 4 |
 | 7 | Production analytics dashboard | ✅ COMPLETE |
-| 8 | Play Metrics + Artist Reporting | ⬜ NOT STARTED |
+| 8 | Play Metrics + Artist Reporting (phases 1–4; overlay metrics + per-event reports wait for Slice 4) | ✅ COMPLETE |
 | 9 | Code Capture + Follow Intent + Notification Stack | ✅ COMPLETE |
 | **10** | **Identity & Roles** (auth foundation: User/Session, stackable roles, Discord/email-code/password login, migrates admin JWT) | ✅ COMPLETE |
 | **11** | **Host Onboarding & Ownership** (`Channel.owner_ids` + `auto_publish`, single-use invite links, `require_channel_owner`, `/host/join`) | ✅ COMPLETE |

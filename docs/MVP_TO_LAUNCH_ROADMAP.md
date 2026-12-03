@@ -43,7 +43,7 @@ Add slices one at a time per `FEATURE_SLICES.md`. Slice order:
 | 4 add-on | Event Sponsorship (QR bridge + sponsor frame) | 🔲 WITH Slice 4 | Slice 6 `sponsor` object + Slice 4 streaming path |
 | 6B | Full Ad Stack (rotation, CPM, audio stings, reporting) | 🔲 NOT STARTED — after Slice 4 | Slice 4 (AzuraCast for audio stings) · see `MONETIZATION_PLAN.md` |
 | 7 | Production analytics dashboard | ✅ COMPLETE | `GET /api/admin/analytics` · summary stat cards · follow breakdown · channel leaderboard · 14 tests |
-| 8 | Play Metrics + Artist Reporting | 🔲 NOT STARTED | Slice 3 add-ons + Code Capture (Slice 9) for follow/contact data |
+| 8 | Play Metrics + Artist Reporting | ✅ COMPLETE (v0.21.0, phases 1–4) — phase 5 overlay metrics and per-event reports follow Slice 4 | Slice 3 add-ons + Code Capture (Slice 9) |
 | 9 | Code Capture + Follow Intent + Notification Stack | ✅ COMPLETE | 6-char codes · admin generate/deactivate · `/follow/[code]` landing · Discord OAuth · Resend email opt-in · browser push schema · SMS raises NotImplementedError |
 | Legal | DMCA Takedown Form | ✅ COMPLETE | `/legal/takedown` form · `/admin/takedowns` queue · 4 API endpoints · SMTP notification · 15 tests |
 | **10** | **Identity & Roles (auth foundation)** | ✅ COMPLETE | Opaque sessions (`wp_session`) · `UserDocument`/`SessionDocument` schemas · `AuthService` · Discord + email magic link + password login · `require_roles` guards · `get_current_admin` shim (no lockout) · `/admin/users` page · 26 tests |

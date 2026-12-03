@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useRef, useState, useEffect, useCallback } from "react";
+import { trackPlayMetrics } from "@/features/player/lib/playMetrics";
 
 export interface PlayerTrack {
   url: string;
@@ -156,6 +157,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
   const playlistRef = useRef<PlayerTrack[]>([]);
   const currentTrackIndexRef = useRef(0);
   const currentAudioUrlRef = useRef<string | null>(null);
+  const channelSlugRef = useRef<string | null>(null);
   // Latest media-session metadata. advanceTrack only changes the track-level
   // fields, so it reads channel-level fields (name, cover) back from here
   // rather than from React state (which would be stale in an empty-dep cb).
@@ -333,6 +335,17 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
     });
   }, [syncMediaMetadata]);
 
+  // Anonymous play events for reporting. Reads refs so it always sees the
+  // channel and track actually loaded in the element.
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    return trackPlayMetrics(audio, () => ({
+      channelSlug: channelSlugRef.current,
+      trackUrl: currentAudioUrlRef.current,
+    }));
+  }, []);
+
   // Track cycling lives here so it works even when ChannelPlayer is unmounted
   // (e.g. MiniPlayerBar keeps audio going while the user browses the directory).
   useEffect(() => {
@@ -455,6 +468,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
     // Update mutable refs before the async play so onEnded always sees fresh state.
     playlistRef.current = request.tracks;
     currentTrackIndexRef.current = startIdx;
+    channelSlugRef.current = request.channelSlug;
 
     setChannelSlug(request.channelSlug);
     setChannelName(request.channelName);
@@ -507,6 +521,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
     intendedPlayingRef.current = true;
     endedStreakRef.current = 0;
     audio.loop = true;
+    channelSlugRef.current = request.channelSlug;
     if (currentAudioUrlRef.current !== request.audioUrl) {
       audio.pause();
       audio.src = request.audioUrl;

@@ -58,6 +58,7 @@ wave-palace/
 | 2 | DJ / Artist submission form — public form → pending queue, profile image upload | v0.6.0 |
 | 2 add-on | Artist song submissions — `/artists` page, MP3 upload, `/admin/artist-songs` queue, add-to-playlist | v0.19.0 |
 | 3 add-on | External Stream Passthrough — `liveStreamUrl`, admin editor field, public VRChat link override | v0.20.0 |
+| 8 | Play Metrics + Artist Reporting (phases 1–4) — play events, rollups, admin reports, `/admin/reports`, usage-log CSV | v0.21.0 |
 | 3 | Music director admin dashboard — JWT auth, submission review, channel CRUD, drag-to-reorder, R2 uploads | v0.7.0 |
 | 3 add-on | Play count event tracking (`POST /api/channels/{slug}/play`) | v0.7.0 |
 | 3 | Admin UI mobile parity | `88a40a5` |
@@ -80,12 +81,13 @@ wave-palace/
 | 4 | Live event streaming — Link-In + Ingest Keys | Slice 3 ✅ + VPS provisioned |
 | 4 add-on | Event Sponsorship (QR bridge + sponsor frame) | Slice 6 `sponsor` object + Slice 4 streaming path |
 | 6B | Full Ad Stack (rotation, CPM, audio stings, reporting) | Slice 4 ✅ (AzuraCast for audio stings) |
-| 8 | Play Metrics + Artist Reporting | Slice 3 add-ons ✅ + Slice 9 ✅ |
 | 12 | Host Dashboard | ⬜ PLANNED — Slice 11 ✅ · scoped `/host` area: own channels, tracks, analytics, edits · uses `require_channel_owner` + `get_channels_by_owner` |
 
-**Slices 6, 7, 9, 10, 11, Pre-Slice 4 add-on, and DMCA are all complete.** The next build options are: **Slice 12 — Host Dashboard** (the scoped `/host` area; everything it needs — ownership, `require_channel_owner`, `get_channels_by_owner` — shipped in Slice 11), **Slice 8 artist reporting**, or **provision Hetzner VPS → Slice 4 live events**. Rationale + copy-paste build prompts: `docs/MONETIZATION_PLAN.md`.
+**Slices 6, 7, 9, 10, 11, Pre-Slice 4 add-on, and DMCA are all complete.** The next build options are: **Slice 12 — Host Dashboard** (the scoped `/host` area; everything it needs — ownership, `require_channel_owner`, `get_channels_by_owner` — shipped in Slice 11), or **provision Hetzner VPS → Slice 4 live events**. Rationale + copy-paste build prompts: `docs/MONETIZATION_PLAN.md`.
 
 > **Note on auth:** "Introduce auth before dashboard/submission write paths" (roadmap §3) is delivered by **Slice 10** (real user identity + stackable roles). **Slice 11** adds channel ownership (`owner_ids`) and the invite flow on top; **Slice 12** (host dashboard) is the remaining piece of the host program.
+
+**Nightly rollup (not scheduled yet):** call `POST /api/metrics/rollup` once a day with an admin session, the same way as the notification digest. Reports do not depend on it; they read `play_events` directly.
 
 **Build one slice at a time. Do not start a slice until the previous one is merged and smoke-tested.**
 

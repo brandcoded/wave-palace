@@ -21,6 +21,7 @@ export interface TrackItem {
   url: string;
   title: string;
   artist: string;
+  isrc?: string; // optional; used in the usage log export
 }
 
 export interface Channel {

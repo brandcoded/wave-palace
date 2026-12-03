@@ -1,3 +1,4 @@
+import type { MetricsReport } from "@/features/admin/types/metrics";
 import type { AdminArtistSubmission } from "@/features/artist-submissions/types/artistSubmission";
 import type { AdminChannel, AdminSubmission, AdminTakedown, AdminUser, AnalyticsSummary, CurrentUser, Sponsor, SubmissionOptions, URLCheckResult, UserRole } from "@/features/admin/types/admin";
 
@@ -343,6 +344,26 @@ export async function getAnalytics(): Promise<AnalyticsSummary> {
   const res = await apiFetch("/api/admin/analytics");
   if (!res.ok) throw new Error("Failed to load analytics");
   return res.json();
+}
+
+// ------------------------------------------------------------------
+// Play metrics + usage log (Slice 8)
+// ------------------------------------------------------------------
+
+export async function getMetricsReport(start: string, end: string): Promise<MetricsReport> {
+  const res = await apiFetch(`/api/metrics/summary?start=${start}&end=${end}`);
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    const detail = (err as { detail?: unknown }).detail;
+    throw new Error(typeof detail === "string" ? detail : "Failed to load report");
+  }
+  return res.json();
+}
+
+export async function downloadUsageLog(start: string, end: string): Promise<Blob> {
+  const res = await apiFetch(`/api/usage-logs/export.csv?start=${start}&end=${end}`);
+  if (!res.ok) throw new Error("Failed to export usage log");
+  return res.blob();
 }
 
 // ------------------------------------------------------------------

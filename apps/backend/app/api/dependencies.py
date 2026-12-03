@@ -172,6 +172,13 @@ def get_recommendation_service():
 
 
 @lru_cache
+def get_metrics_service():
+    from app.repositories.play_event_repository import build_play_event_repository
+    from app.services.metrics_service import MetricsService
+    return MetricsService(build_play_event_repository(_settings()), get_channel_service())
+
+
+@lru_cache
 def get_throttle_repository():
     from app.repositories.throttle_repository import SeedThrottleRepository, MongoThrottleRepository
     s = _settings()

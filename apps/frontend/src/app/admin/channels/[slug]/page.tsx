@@ -99,7 +99,15 @@ function SortableTrack({
         value={track.artist}
         onChange={(e) => onChange(track._id, "artist", e.target.value)}
         placeholder="Artist"
-        className="w-36 bg-transparent text-sm text-white/70 outline-none placeholder-white/30"
+        className="w-36 min-w-0 bg-transparent text-sm text-white/70 outline-none placeholder-white/30"
+      />
+      <input
+        value={track.isrc ?? ""}
+        onChange={(e) => onChange(track._id, "isrc", e.target.value.toUpperCase())}
+        placeholder="ISRC"
+        aria-label="ISRC (optional)"
+        maxLength={15}
+        className="hidden w-32 bg-transparent text-xs text-white/50 outline-none placeholder-white/30 sm:block"
       />
       <button
         onClick={() => onDelete(track._id)}

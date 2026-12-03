@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented here.
 
+## [0.21.0] — Slice 8: Play Metrics + Artist Reporting
+
+### Added
+- Anonymous play events from the web player (`play_started`, `play_30s`, `heartbeat_15s`, `play_stopped`); no account or IP stored
+- `POST /api/events`, admin report endpoints, daily rollup endpoint and usage-log CSV export
+- `/admin/reports` page; optional ISRC field on playlist tracks
+
+### Notes
+- Web player only; figures are client-reported internal metrics, not certified royalty data
+- The MongoDB aggregation has not been run against a live database; tests use the in-memory store
+- Phase 5 overlay metrics and per-event reports wait for Slice 4
+
 ## [0.20.0] — External Stream Passthrough
 
 ### Added

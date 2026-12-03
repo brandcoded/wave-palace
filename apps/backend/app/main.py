@@ -15,6 +15,7 @@ from app.api.routes import auth_user, admin_users
 from app.api.routes import host_invites
 from app.api.routes import me as me_routes
 from app.api.routes import admin_notifications
+from app.api.routes import metrics
 from app.core.config import get_settings
 
 logging.basicConfig(level=logging.INFO)
@@ -74,6 +75,9 @@ app.include_router(me_routes.router)
 
 # Slice 13 — Notification System
 app.include_router(admin_notifications.router)
+
+# Slice 8 — Play Metrics + Artist Reporting
+app.include_router(metrics.router)
 
 
 @app.get("/", tags=["system"])

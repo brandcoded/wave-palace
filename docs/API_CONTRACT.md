@@ -1091,3 +1091,43 @@ approved, or already on that channel.
 Twitch and YouTube hosts. While set, `GET /api/channels` and
 `GET /api/channels/{slug}` return it as `vrchatPlaybackUrl` (and as
 `liveStreamUrl`). `POST /api/admin/channels/{slug}/validate-urls` includes it.
+
+## Slice 8 — Play Metrics + Artist Reporting
+
+Playlist tracks accept an optional `isrc` string.
+
+### POST /api/events
+Public, 202. 120 requests/IP/minute (429).
+```json
+{
+  "event": "play_started | play_30s | heartbeat_15s | play_stopped",
+  "session_id": "anonymous id, 8-64 chars",
+  "play_id": "anonymous id, 8-64 chars",
+  "channel_slug": "late-night-house",
+  "track_url": "must be on the channel",
+  "seq": 0,
+  "duration_seconds": 214.5
+}
+```
+`seq` numbers heartbeats; a repeated `(play_id, event, seq)` is ignored. 404 unknown or
+unpublished channel · 422 bad field or track not on the channel.
+
+### Reports (admin)
+`start` and `end` are inclusive UTC dates (default last 30 days, max 366).
+- `GET /api/metrics/summary`
+- `GET /api/metrics/channels/{slug}`
+- `GET /api/metrics/artists/{name}`
+- `GET /api/metrics/hosts/{name}`
+
+All return `{ start, end, note, totals, daily, channels, artists, tracks }`, each with
+`plays_started`, `qualified_plays` (30 continuous seconds), `unique_listeners`
+(anonymous browser sessions), `listener_minutes`, `aggregate_tuning_hours`.
+
+### POST /api/metrics/rollup?day=YYYY-MM-DD
+Admin. Stores per-channel totals for the day (default yesterday UTC) in
+`metric_rollups`; idempotent. Returns `{ day, channels }`.
+
+### GET /api/usage-logs/export.csv
+Admin, same date range. One row per day, channel and track with ISRC, artist,
+duration, qualified plays, listener sessions and minutes. Every row is labeled an
+internal metric.
