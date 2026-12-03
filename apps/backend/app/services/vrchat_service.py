@@ -1,4 +1,4 @@
-"""VRChat world headcounts and platform status.
+"""VRChat world headcounts.
 
 Uses VRChat's unofficial API with the operator's own account, so it is built to
 be gentle: nothing runs on a timer, results are cached, and a failed sign-in is
@@ -24,7 +24,6 @@ import httpx
 logger = logging.getLogger("wavepalace.vrchat")
 
 API = "https://api.vrchat.cloud/api/1"
-STATUS_URL = "https://status.vrchat.com/api/v2/status.json"
 USER_AGENT = "WavePalace/1.0 https://wavepalace.live"
 CACHE_SECONDS = 300
 LOGIN_BACKOFF_SECONDS = 3600
@@ -76,7 +75,6 @@ class VRChatService:
         self._signed_in = False
         self._retry_after = 0.0
         self._worlds: dict[str, dict] = {}  # id -> {name, occupants, at}
-        self._platform: dict = {"indicator": "unknown", "description": "", "at": 0.0}
         self._lock = asyncio.Lock()
         self._tasks: set[asyncio.Task] = set()
         # not_configured | not_checked | connected | needs_two_factor | sign_in_failed | unavailable
@@ -175,19 +173,3 @@ class VRChatService:
         self._retry_after = time.time() + LOGIN_BACKOFF_SECONDS
         logger.warning("VRChat sign-in did not complete: %s", state)
         return False
-
-    async def platform_status(self) -> dict:
-        """VRChat's public status page (no account needed)."""
-        if time.time() - self._platform["at"] > CACHE_SECONDS:
-            try:
-                res = await self._client.get(STATUS_URL)
-                res.raise_for_status()
-                status = res.json()["status"]
-                self._platform = {
-                    "indicator": status["indicator"],
-                    "description": status["description"],
-                    "at": time.time(),
-                }
-            except (httpx.HTTPError, ValueError, KeyError):
-                self._platform = {"indicator": "unknown", "description": "", "at": time.time()}
-        return {k: self._platform[k] for k in ("indicator", "description")}

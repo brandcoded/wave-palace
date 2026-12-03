@@ -23,6 +23,7 @@ from app.core.config import Settings, get_settings
 from app.schemas.channel import Channel
 from app.schemas.sponsor import Sponsor
 from app.schemas.user import UserPublic
+from app.services.calendar_sources import normalize_calendar_sources
 from app.services.channel_service import ChannelService
 from app.services.mux_service import MuxService
 from app.services.notification_delivery_service import NotificationDeliveryService
@@ -152,6 +153,7 @@ class ChannelPatchRequest(BaseModel):
     visualizer_backdrop: str | None = None
     renderer_template: str | None = None
     vrchatWorldIds: list[str] | None = None
+    calendarSources: list[dict] | None = None
 
 
 class StreamingBulkRequest(BaseModel):
@@ -222,6 +224,11 @@ async def update_channel(
     if "vrchatWorldIds" in patch:
         try:
             patch["vrchatWorldIds"] = normalize_world_ids(patch["vrchatWorldIds"])
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if "calendarSources" in patch:
+        try:
+            patch["calendarSources"] = normalize_calendar_sources(patch["calendarSources"])
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
     # Read before the write: needed to detect real changes, new tracks and publishing.

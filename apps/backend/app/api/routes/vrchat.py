@@ -1,4 +1,4 @@
-"""VRChat platform status (public) and world headcounts (staff only)."""
+"""VRChat world headcounts (staff only)."""
 
 from __future__ import annotations
 
@@ -10,11 +10,6 @@ from app.services.channel_service import ChannelService
 from app.services.vrchat_service import VRChatService
 
 router = APIRouter(tags=["vrchat"])
-
-
-@router.get("/api/vrchat/status")
-async def platform_status(vrchat: VRChatService = Depends(get_vrchat_service)) -> dict:
-    return await vrchat.platform_status()
 
 
 @router.get("/api/admin/channels/{slug}/vrchat", dependencies=[Depends(get_current_admin)])

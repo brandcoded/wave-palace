@@ -2,19 +2,18 @@
 
 All notable changes to this project are documented here.
 
-## [0.23.0] — VRChat headcounts and outage notice
+## [0.23.0] — VRChat headcounts and group calendar list
 
 ### Added
 - Channels can list up to 5 VRChat worlds (admin channel editor, VRChat tab); the channel page shows "in N worlds" for those with people in them
 - Staff see per-world headcounts and the VRChat sign-in state in the editor
-- Channel pages show a notice while VRChat reports a major outage
-- `GET /api/vrchat/status`, `GET /api/admin/channels/{slug}/vrchat`
+- Channels can list group calendars in cycling order, with a name and sponsored flag (admin only; events not displayed yet)
+- `GET /api/admin/channels/{slug}/vrchat`; `PATCH` accepts `calendarSources`
 - Server settings: `VRCHAT_USERNAME`, `VRCHAT_PASSWORD`, optional `VRCHAT_TOTP_SECRET`
 
 ### Notes
 - Uses VRChat's unofficial API; results cached 5 minutes, failed sign-in not retried for 1 hour
 - World headcounts are not added to web listener counts
-- The calendar-source stub is left for the live-events slice
 
 ## [0.22.0] — Simpler admin, automatic VRChat rebuilds
 

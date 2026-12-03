@@ -44,6 +44,7 @@ import type { AdminChannel, Sponsor, URLCheckResult, SubmissionOptions } from "@
 import type { TrackItem } from "@/features/channels/types/channel";
 import { GripVertical, Trash2, Plus, Loader2, CheckCircle, AlertTriangle, XCircle, AlertCircle } from "lucide-react";
 import Link from "next/link";
+import { CalendarSources } from "@/features/admin/components/CalendarSources";
 import { VRChatWorlds } from "@/features/admin/components/VRChatWorlds";
 
 const EDITOR_TABS = [
@@ -865,6 +866,14 @@ export default function ChannelEditPage() {
               onChange={(ids) => setField("vrchatWorldIds", ids)}
             />
           )}
+        </section>
+
+        <section className={tab === "vrchat" ? "flex flex-col gap-3" : "hidden"}>
+          <h2 className="text-xs font-bold uppercase tracking-widest text-white/30">Group calendars</h2>
+          <CalendarSources
+            value={form.calendarSources ?? []}
+            onChange={(sources) => setField("calendarSources", sources)}
+          />
         </section>
 
         {/* External Stream Passthrough */}

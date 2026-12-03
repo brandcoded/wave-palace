@@ -1,4 +1,4 @@
-"""VRChat sign-in, headcounts and status, against a fake VRChat."""
+"""VRChat sign-in and headcounts, against a fake VRChat."""
 
 import asyncio
 
@@ -21,7 +21,7 @@ def fake(calls, two_factor=None, login_status=200):
             return httpx.Response(200, json={"verified": True})
         if "/worlds/" in path:
             return httpx.Response(200, json={"name": "Lounge", "occupants": 7})
-        return httpx.Response(200, json={"status": {"indicator": "major", "description": "Outage"}})
+        return httpx.Response(404)
 
     return httpx.MockTransport(handler)
 
@@ -73,8 +73,3 @@ def test_nothing_is_sent_without_credentials():
     service = VRChatService(None, None, transport=fake(calls))
     asyncio.run(service.refresh([WORLD]))
     assert service.state == "not_configured" and calls == []
-
-
-def test_platform_status_needs_no_account():
-    service = VRChatService(None, None, transport=fake([]))
-    assert asyncio.run(service.platform_status())["indicator"] == "major"

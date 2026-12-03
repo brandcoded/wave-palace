@@ -1138,6 +1138,6 @@ internal metric.
 
 ## VRChat
 
-- `GET /api/vrchat/status` — public. `{indicator, description}` from status.vrchat.com.
+- `PATCH /api/admin/channels/{slug}` accepts `calendarSources` `[{group_id, label, sponsored}]` (group links or IDs, max 50, order kept). Not in public responses.
 - `GET /api/admin/channels/{slug}/vrchat` — staff. `{state, worlds: [{id, name, occupants}]}`.
 - `PATCH /api/admin/channels/{slug}` accepts `vrchatWorldIds` (IDs or world links, max 5; 422 otherwise).
