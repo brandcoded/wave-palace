@@ -428,3 +428,14 @@ export async function acceptHostInvite(
   }
   return res.json();
 }
+
+export interface ChannelWorlds {
+  state: "not_configured" | "not_checked" | "connected" | "needs_two_factor" | "sign_in_failed" | "unavailable";
+  worlds: { id: string; name: string | null; occupants: number | null }[];
+}
+
+export async function getChannelWorlds(slug: string): Promise<ChannelWorlds> {
+  const res = await apiFetch(`/api/admin/channels/${slug}/vrchat`);
+  if (!res.ok) throw new Error("Failed to load VRChat worlds");
+  return res.json();
+}

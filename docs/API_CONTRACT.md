@@ -1135,3 +1135,9 @@ Admin. Stores per-channel totals for the day (default yesterday UTC) in
 Admin, same date range. One row per day, channel and track with ISRC, artist,
 duration, qualified plays, listener sessions and minutes. Every row is labeled an
 internal metric.
+
+## VRChat
+
+- `GET /api/vrchat/status` — public. `{indicator, description}` from status.vrchat.com.
+- `GET /api/admin/channels/{slug}/vrchat` — staff. `{state, worlds: [{id, name, occupants}]}`.
+- `PATCH /api/admin/channels/{slug}` accepts `vrchatWorldIds` (IDs or world links, max 5; 422 otherwise).

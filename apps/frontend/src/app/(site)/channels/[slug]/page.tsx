@@ -4,6 +4,7 @@ import { ArrowLeft, ExternalLink as ExternalLinkIcon } from "lucide-react";
 import { getChannelBySlug, ApiError } from "@/features/channels/lib/channelApi";
 import { ChannelPlayer } from "@/features/channels/components/ChannelPlayer";
 import { CopyLinkButton } from "@/features/channels/components/CopyLinkButton";
+import { VRChatStatusNotice } from "@/features/channels/components/VRChatStatusNotice";
 import { CompatibilityNotice } from "@/features/channels/components/CompatibilityNotice";
 import { RightsNotice } from "@/features/channels/components/RightsNotice";
 import { GlassPanel } from "@/presentation/components/GlassPanel";
@@ -156,6 +157,7 @@ export default async function ChannelDetailPage({
             )}
           </GlassPanel>
 
+          <VRChatStatusNotice />
           <CompatibilityNotice />
           <RightsNotice />
         </aside>

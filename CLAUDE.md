@@ -27,7 +27,7 @@ Full status: `docs/STATUS.md` (canonical) — this file carries a compact copy.
 | 3 add-on | External Stream Passthrough (`liveStreamUrl` + admin UI, no VPS) | ✅ COMPLETE |
 | 6 | Sponsor Primitive (thin monetization) | ✅ COMPLETE |
 | **Pre-Slice 4 add-on** | **Streaming readiness + mux/stream toggle (schema + admin UI, no VPS dep)** | **✅ COMPLETE** |
-| Pre-Slice 4 add-on | VRChat Operator Polling (instance counts, platform status, CalendarSource schema stub, no VPS) | ⬜ NOT STARTED |
+| Pre-Slice 4 add-on | VRChat Operator Polling (instance counts, platform status, CalendarSource schema stub, no VPS) | ✅ COMPLETE (v0.23.0; calendar stub deferred) |
 | Pre-Slice 4 | Hetzner VPS provisioning (AzuraCast + SRS + FFmpeg) | ⬜ DEFERRED — provision when live events are priority |
 | 4 | Live event streaming — Link-In + ingest keys | ⬜ AFTER Pre-Slice 4 + VPS provisioned |
 | 4 add-on | Event Sponsorship (QR bridge + sponsor frame) | ⬜ WITH Slice 4 |

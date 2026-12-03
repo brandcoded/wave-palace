@@ -6,6 +6,7 @@ from app.core.config import Settings, get_settings
 from app.repositories.channel_repository import ChannelRepository, build_channel_repository
 from app.repositories.submission_options_repository import build_submission_options_repository
 from app.repositories.submission_repository import build_submission_repository
+from app.services.vrchat_service import VRChatService
 from app.services.channel_service import ChannelService
 from app.services.mux_service import MuxService
 from app.services.submission_service import SubmissionService
@@ -47,6 +48,11 @@ def get_optional_mux_service() -> MuxService | None:
         return get_mux_service()
     except RuntimeError:
         return None
+
+
+@lru_cache
+def get_vrchat_service() -> VRChatService:
+    return VRChatService.from_env()
 
 
 @lru_cache

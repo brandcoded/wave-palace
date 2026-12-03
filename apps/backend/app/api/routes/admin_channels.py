@@ -27,6 +27,7 @@ from app.services.channel_service import ChannelService
 from app.services.mux_service import MuxService
 from app.services.notification_delivery_service import NotificationDeliveryService
 from app.services.url_validator import URLCheckResult, validate_urls
+from app.services.vrchat_service import normalize_world_ids
 from app.services.vrchat_link import follower_vrchat_url, normalize_live_stream_url
 
 import logging
@@ -150,6 +151,7 @@ class ChannelPatchRequest(BaseModel):
     visualizer_theme: str | None = None
     visualizer_backdrop: str | None = None
     renderer_template: str | None = None
+    vrchatWorldIds: list[str] | None = None
 
 
 class StreamingBulkRequest(BaseModel):
@@ -215,6 +217,11 @@ async def update_channel(
     if "liveStreamUrl" in patch:
         try:
             patch["liveStreamUrl"] = normalize_live_stream_url(patch["liveStreamUrl"])
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if "vrchatWorldIds" in patch:
+        try:
+            patch["vrchatWorldIds"] = normalize_world_ids(patch["vrchatWorldIds"])
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
     # Read before the write: needed to detect real changes, new tracks and publishing.

@@ -1021,6 +1021,12 @@ Grouped admin menu, tabbed channel editor, rebuild on publish and sponsor change
 
 ---
 
+## VRChat headcounts and outage notice — COMPLETE (v0.23.0)
+
+Per-channel world list, cached headcounts from the operator account, public outage notice. Calendar sources wait for the live-events slice.
+
+---
+
 ## Legal / DMCA Takedown Form — COMPLETE
 
 ### Scope

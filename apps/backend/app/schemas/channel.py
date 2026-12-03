@@ -58,6 +58,8 @@ class Channel(BaseModel):
     # External Stream Passthrough: when set, replaces vrchatPlaybackUrl in public
     # responses. VRChat only — the web player keeps using the playlist.
     liveStreamUrl: str | None = None
+    # Worlds that play this channel; used for the public "in N worlds" count.
+    vrchatWorldIds: list[str] = Field(default_factory=list)
     # Slice 11 — Host Onboarding & Ownership (admin-only; stripped from public API)
     owner_ids: list[str] = Field(default_factory=list)
     auto_publish: bool = True
@@ -72,7 +74,7 @@ class Channel(BaseModel):
     # Public engagement metrics (populated at read time, not stored)
     follower_count: int = 0
     listener_count: int = 0
-    worlds_count: int = 0   # TODO: Slice 4 — populate from VRChat stream session tracking
+    worlds_count: int = 0   # listed VRChat worlds that currently have people in them
     trending: bool = False  # TODO: Slice 8 — compute from play_count_7d_ago
 
     model_config = {"populate_by_name": True}

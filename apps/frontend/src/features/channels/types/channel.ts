@@ -50,6 +50,7 @@ export interface Channel {
   vrchatFallbackUrl?: string | null;
   // External Stream Passthrough — when set, vrchatPlaybackUrl already points here.
   liveStreamUrl?: string | null;
+  vrchatWorldIds?: string[];
   visualizer_style?: "none" | "waveform" | "bars" | "circular" | "blob" | "terrain";
   visualizer_theme?: "violet" | "teal" | "ember" | "rose" | "ice" | "frequency";
   visualizer_backdrop?: "overlay_video" | "overlay_image" | "replace";

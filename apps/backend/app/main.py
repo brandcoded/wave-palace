@@ -16,6 +16,7 @@ from app.api.routes import host_invites
 from app.api.routes import me as me_routes
 from app.api.routes import admin_notifications
 from app.api.routes import metrics
+from app.api.routes import vrchat
 from app.core.config import get_settings
 
 logging.basicConfig(level=logging.INFO)
@@ -78,6 +79,9 @@ app.include_router(admin_notifications.router)
 
 # Slice 8 — Play Metrics + Artist Reporting
 app.include_router(metrics.router)
+
+
+app.include_router(vrchat.router)
 
 
 @app.get("/", tags=["system"])
