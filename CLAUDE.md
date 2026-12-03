@@ -21,14 +21,17 @@ Full status: `docs/STATUS.md` (canonical) — this file carries a compact copy.
 | 1B add-on | VRChat MP4 overlay parity (drawtext) | ✅ COMPLETE |
 | 3 add-on | TrackItem schema + now-playing display | ✅ COMPLETE |
 | 2 | DJ / Artist submission form | ✅ COMPLETE |
+| 2 add-on | Artist song submissions (`/artists` page, MP3 upload, `/admin/artist-songs` queue, add-to-playlist) | ✅ COMPLETE |
 | 3 | Music director admin dashboard | ✅ COMPLETE |
 | 3 add-on | Play count event tracking | ✅ COMPLETE |
 | 3 add-on | External Stream Passthrough (`liveStreamUrl` + admin UI, no VPS) | ⬜ NOT STARTED |
 | 6 | Sponsor Primitive (thin monetization) | ✅ COMPLETE |
 | **Pre-Slice 4 add-on** | **Streaming readiness + mux/stream toggle (schema + admin UI, no VPS dep)** | **✅ COMPLETE** |
+| Pre-Slice 4 add-on | VRChat Operator Polling (instance counts, platform status, CalendarSource schema stub, no VPS) | ⬜ NOT STARTED |
 | Pre-Slice 4 | Hetzner VPS provisioning (AzuraCast + SRS + FFmpeg) | ⬜ DEFERRED — provision when live events are priority |
 | 4 | Live event streaming — Link-In + ingest keys | ⬜ AFTER Pre-Slice 4 + VPS provisioned |
 | 4 add-on | Event Sponsorship (QR bridge + sponsor frame) | ⬜ WITH Slice 4 |
+| 4 add-on | Group Calendar Display + Live Overlay (BYOB + TY SKYY, CalendarSource cycling, drawtext reload=1) | ⬜ WITH Slice 4 |
 | 5 | Media URL validation & compatibility checker | ✅ COMPLETE |
 | 6B | Full Ad Stack (rotation, CPM, audio stings, reporting) | ⬜ AFTER Slice 4 |
 | 7 | Production analytics dashboard | ✅ COMPLETE |

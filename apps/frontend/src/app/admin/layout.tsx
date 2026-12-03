@@ -3,11 +3,12 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Music2, Users, Settings, LogOut, Menu, X, AlertTriangle, Flag, BarChart2, ShieldCheck, ExternalLink, Hash, Home } from "lucide-react";
+import { Music2, Users, Settings, LogOut, Menu, X, AlertTriangle, Flag, BarChart2, ShieldCheck, ExternalLink, Hash, Home, Mic2 } from "lucide-react";
 import { AdminAuthProvider, useAdminAuth } from "@/features/admin/lib/adminAuth";
 
 const NAV_ALL = [
   { href: "/admin/submissions", label: "Submissions", icon: Users,       roles: null },
+  { href: "/admin/artist-songs", label: "Artist songs", icon: Mic2,      roles: null },
   { href: "/admin/channels",    label: "Channels",    icon: Music2,      roles: null },
   { href: "/admin/codes",       label: "Codes",       icon: Hash,        roles: null },
   { href: "/admin/analytics",   label: "Analytics",   icon: BarChart2,   roles: null },

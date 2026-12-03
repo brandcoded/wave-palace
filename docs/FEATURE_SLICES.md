@@ -294,6 +294,22 @@ Delivered in Slice 3 (v0.7.0): review queue UI, option management UI, JWT auth,
 admin approval/publishing workflows, channel CRUD, drag-to-reorder tracks,
 R2 media uploads, options management, mobile parity.
 
+## Slice 2 add-on: Artist song submissions — ✅ COMPLETE (v0.19.0)
+
+An artist lands on `/artists`, reads the pitch and the human-review criteria, and
+uploads 1–10 MP3s with metadata and a rights attestation. Staff review in
+`/admin/artist-songs`: listen inline, approve or reject with notes, and add an
+approved song to any channel's playlist in one click.
+
+Rules (service layer):
+- Audio must be a file this app uploaded (`{R2_PUBLIC_BASE_URL}/submissions/audio/…`),
+  so a third-party host cannot swap a track after review.
+- Only approved submissions can be placed; the same song cannot be added to a channel twice.
+- Placement flags the channel's mux outdated and notifies followers, as the channel editor does.
+- A channel playing only `audioUrl` keeps that track as the first playlist entry.
+
+Not included: automatic emails to artists, royalties, cleanup of rejected uploads in R2.
+
 ## ~~Slice 3: Music director dashboard (Admin UI)~~ — COMPLETE (v0.7.0)
 
 Internal tool to review submissions, publish/unpublish channels, edit metadata,

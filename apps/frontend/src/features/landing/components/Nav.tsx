@@ -29,6 +29,12 @@ export function LandingNav() {
             For creators
           </a>
           <a
+            href="/artists"
+            className={`text-sm transition ${pathname === "/artists" ? "text-wp-white" : "text-wp-muted hover:text-wp-white"}`}
+          >
+            For artists
+          </a>
+          <a
             href="/listeners"
             className={`text-sm transition ${pathname === "/listeners" ? "text-wp-white" : "text-wp-muted hover:text-wp-white"}`}
           >

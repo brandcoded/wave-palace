@@ -30,6 +30,7 @@ Add slices one at a time per `FEATURE_SLICES.md`. Slice order:
 | 1 | Animated / looping video backgrounds | ✅ COMPLETE (v0.4.0) — admin UI toggle shipped in Slice 3 | None |
 | 1B | Channel & Host Info Display on Player | ✅ COMPLETE — title, host, genre/mood in overlay; VRChat MP4 overlay parity also complete | None |
 | 2 | DJ / Artist submission requests | ✅ COMPLETE — public proposal form, API-backed options, R2 profile image upload, pending submission storage | None |
+| 2 add-on | Artist song submissions | ✅ COMPLETE (v0.19.0) — `/artists` page, MP3 upload, `/admin/artist-songs` review queue, add-to-playlist | Slice 2 + Slice 3 |
 | 3 | Music director admin dashboard | ✅ COMPLETE (v0.7.0) — JWT auth, submission review, channel CRUD, drag-to-reorder, R2 uploads, mobile parity | None |
 | 3 add-on | Track metadata schema + now-playing display | ✅ COMPLETE — `TrackItem` playlist contract, web overlay, and VRChat MP4 timed now-playing text shipped | None |
 | 3 add-on | Play count event tracking | ✅ COMPLETE (v0.7.0) | None |

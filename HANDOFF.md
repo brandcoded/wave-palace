@@ -56,6 +56,7 @@ wave-palace/
 | 3 add-on | `TrackItem` schema (`url`, `title`, `artist`) replacing flat playlist strings | main (pre-Slice 2) |
 | 3 add-on | Web player now-playing display ("Artist — Track Title" per track) | main (pre-Slice 2) |
 | 2 | DJ / Artist submission form — public form → pending queue, profile image upload | v0.6.0 |
+| 2 add-on | Artist song submissions — `/artists` page, MP3 upload, `/admin/artist-songs` queue, add-to-playlist | v0.19.0 |
 | 3 | Music director admin dashboard — JWT auth, submission review, channel CRUD, drag-to-reorder, R2 uploads | v0.7.0 |
 | 3 add-on | Play count event tracking (`POST /api/channels/{slug}/play`) | v0.7.0 |
 | 3 | Admin UI mobile parity | `88a40a5` |

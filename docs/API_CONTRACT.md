@@ -1050,3 +1050,36 @@ email confirmation step. Identity is taken from the session:
 { "follow_id": "...", "channel": "discord", "confirmed": true }
 ```
 `401` not logged in · `404` invalid/expired code · `409` already following this channel.
+
+## Artist song submissions
+
+### POST /api/artist-submissions/upload-audio
+Public. Multipart `file` (MP3, max 50 MB). Returns `{ "url" }` under
+`{R2_PUBLIC_BASE_URL}/submissions/audio/`. 400 wrong type · 413 too large · 429 over 15 uploads/IP/hour.
+
+### POST /api/artist-submissions
+Public. 201 → `{ id, status: "pending", submitted_at, message }`.
+
+```json
+{
+  "artist_name": "Name",
+  "contact_email": "a@example.com",
+  "artist_links": ["https://…"],
+  "songs": [{ "audio_url": "…", "title": "…", "genre": ["House"], "mood": [], "note": null }],
+  "rights_attestation": true
+}
+```
+1–10 songs, up to 5 links (attribution only). `audio_url` must come from the upload
+endpoint. 422 on missing attestation, unknown genre/mood, or foreign audio URL ·
+429 over 3 submissions/IP/hour.
+
+### GET /api/admin/artist-submissions?status=pending|approved|rejected
+Admin. List of submissions, newest first.
+
+### PATCH /api/admin/artist-submissions/{id}
+Admin. `{ "status": "approved" | "rejected" | "pending", "reviewer_notes": null }`.
+
+### POST /api/admin/artist-submissions/{id}/songs/{song_index}/add-to-channel
+Admin. `{ "channel_slug": "…" }`. Appends `{url, title, artist}` to the playlist, sets
+`muxOutdated`, notifies followers. 404 unknown submission/song/channel · 409 not
+approved, or already on that channel.

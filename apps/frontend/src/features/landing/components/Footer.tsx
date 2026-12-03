@@ -11,12 +11,14 @@ export function LandingFooter() {
         <p className="text-center text-sm text-wp-muted">
           Creator-owned channels for VRChat and the web.
         </p>
-        <a
-          href="/"
-          className="text-sm text-wp-violet transition hover:text-wp-white"
-        >
-          wavepalace.live
-        </a>
+        <div className="flex items-center gap-5">
+          <a href="/artists" className="text-sm text-wp-muted transition hover:text-wp-white">
+            For artists
+          </a>
+          <a href="/" className="text-sm text-wp-violet transition hover:text-wp-white">
+            wavepalace.live
+          </a>
+        </div>
       </div>
     </footer>
   );

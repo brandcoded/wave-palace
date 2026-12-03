@@ -1,3 +1,4 @@
+import type { AdminArtistSubmission } from "@/features/artist-submissions/types/artistSubmission";
 import type { AdminChannel, AdminSubmission, AdminTakedown, AdminUser, AnalyticsSummary, CurrentUser, Sponsor, SubmissionOptions, URLCheckResult, UserRole } from "@/features/admin/types/admin";
 
 const API_BASE =
@@ -95,6 +96,45 @@ export async function reviewSubmission(
     body: JSON.stringify({ status, reviewer_notes: reviewer_notes ?? null }),
   });
   if (!res.ok) throw new Error("Failed to update submission");
+  return res.json();
+}
+
+// ------------------------------------------------------------------
+// Artist song submissions
+// ------------------------------------------------------------------
+
+export async function listArtistSubmissions(status = "pending"): Promise<AdminArtistSubmission[]> {
+  const res = await apiFetch(`/api/admin/artist-submissions?status=${status}`);
+  if (!res.ok) throw new Error("Failed to load artist submissions");
+  return res.json();
+}
+
+export async function reviewArtistSubmission(
+  id: string,
+  status: "approved" | "rejected",
+  reviewer_notes?: string
+): Promise<AdminArtistSubmission> {
+  const res = await apiFetch(`/api/admin/artist-submissions/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ status, reviewer_notes: reviewer_notes ?? null }),
+  });
+  if (!res.ok) throw new Error("Failed to update submission");
+  return res.json();
+}
+
+export async function addArtistSongToChannel(
+  id: string,
+  songIndex: number,
+  channelSlug: string
+): Promise<AdminArtistSubmission> {
+  const res = await apiFetch(
+    `/api/admin/artist-submissions/${id}/songs/${songIndex}/add-to-channel`,
+    { method: "POST", body: JSON.stringify({ channel_slug: channelSlug }) }
+  );
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error((err as { detail?: string }).detail ?? "Failed to add song");
+  }
   return res.json();
 }
 

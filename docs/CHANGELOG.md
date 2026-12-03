@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here.
 
+## [0.19.0] — Artist song submissions
+
+### Added
+- `/artists` landing page (pitch, criteria, submit form, FAQ); "For artists" links in the landing nav and footer
+- `/admin/artist-songs` review queue with inline audio, approve/reject notes and add-to-playlist
+- `artist_submissions` collection, public upload + submit endpoints, admin review + placement endpoints
+- Backend tests in `test_artist_submissions.py`
+
+### Security
+- Submitted `audio_url` must point at our own R2 `submissions/audio/` uploads
+
 ## [0.18.0] — Media Session API for the persistent player
 
 ### Added

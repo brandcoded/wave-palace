@@ -50,6 +50,29 @@ async def _notify_new_tracks_safe(
     except Exception:
         logger.exception("notify_new_tracks failed for %s", kwargs.get("channel_slug"))
 
+def fire_new_track_notifications(
+    delivery_svc: NotificationDeliveryService,
+    settings: Settings,
+    channel: dict,
+    added: list[dict],
+) -> None:
+    """Notify followers about newly added tracks without blocking the response."""
+    slug = channel["slug"]
+    origin = settings.frontend_origin.split(",")[0].strip()
+    task = asyncio.create_task(
+        _notify_new_tracks_safe(
+            delivery_svc,
+            channel_slug=slug,
+            channel_name=channel.get("title", slug),
+            new_tracks=added,
+            channel_url=f"{origin}/channels/{slug}",
+            vrchat_url=channel.get("vrchatFallbackUrl"),
+        )
+    )
+    _notify_tasks.add(task)
+    task.add_done_callback(_notify_tasks.discard)
+
+
 # Fields whose changes require a mux update (VRChat video re-encode).
 _OVERLAY_FIELDS = {
     "title", "hostName", "genre", "mood",
@@ -186,20 +209,7 @@ async def update_channel(
             if isinstance(t, dict) and t.get("url", "") not in old_playlist_urls
         ]
         if added:
-            channel_name = updated.get("title", slug)
-            origin = settings.frontend_origin.split(",")[0].strip()
-            task = asyncio.create_task(
-                _notify_new_tracks_safe(
-                    delivery_svc,
-                    channel_slug=slug,
-                    channel_name=channel_name,
-                    new_tracks=added,
-                    channel_url=f"{origin}/channels/{slug}",
-                    vrchat_url=updated.get("vrchatFallbackUrl"),
-                )
-            )
-            _notify_tasks.add(task)
-            task.add_done_callback(_notify_tasks.discard)
+            fire_new_track_notifications(delivery_svc, settings, updated, added)
 
     return updated
 

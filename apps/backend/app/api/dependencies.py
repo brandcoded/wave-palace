@@ -49,6 +49,20 @@ def get_submission_service() -> SubmissionService:
     return SubmissionService(submission_repository, options_repository)
 
 
+@lru_cache
+def get_artist_submission_service():
+    from app.repositories.artist_submission_repository import build_artist_submission_repository
+    from app.services.artist_submission_service import ArtistSubmissionService
+
+    settings = _settings()
+    return ArtistSubmissionService(
+        build_artist_submission_repository(settings),
+        build_submission_options_repository(settings),
+        get_channel_service(),
+        settings.r2_public_base_url,
+    )
+
+
 def get_r2_repository():
     from app.repositories.r2_repository import R2Repository
 
