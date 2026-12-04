@@ -64,6 +64,26 @@ def _escape_drawtext(text: str) -> str:
     return text
 
 
+# Title-safe area on the 1280×720 canvas: 5% in from every edge. All burned-in
+# text (and the frame wordmark) stays inside it.
+SAFE_X = 64
+SAFE_Y = 36
+
+
+def _fit(text: str, width: int, size: int, min_size: int | None = None) -> tuple[str, int]:
+    """Shrink, then trim, *text* so it stays within *width* pixels.
+
+    Width is estimated from DejaVu's average glyph width (about 0.62 em).
+    """
+    min_size = min_size or size
+    while size > min_size and len(text) * size * 0.62 > width:
+        size -= 2
+    limit = int(width / (size * 0.62))
+    if len(text) > limit:
+        text = text[: limit - 1].rstrip() + "…"
+    return text, size
+
+
 def _drawtext_overlay(
     title: str,
     host_name: str,
@@ -100,9 +120,11 @@ def _drawtext_overlay(
     bold = str(bold_candidate) if bold_candidate.exists() else str(regular)
     fp = str(regular)
 
+    full_width = 1280 - 2 * SAFE_X
+    title, title_size = _fit(title, full_width, 40, 28)
     t = _escape_drawtext(title)
-    h = _escape_drawtext(f"Hosted by {host_name}")
-    gm = _escape_drawtext(f"{genre} · {mood}")
+    h = _escape_drawtext(_fit(f"Hosted by {host_name}", full_width, 26)[0])
+    gm = _escape_drawtext(_fit(f"{genre} · {mood}", 380, 22, 16)[0])
 
     shadow = "shadowx=1:shadowy=1:shadowcolor=black@0.80"
 
@@ -110,32 +132,31 @@ def _drawtext_overlay(
         # Dark band — 200px tall for 5 text rows.
         "drawbox=x=0:y=520:w=1280:h=200:color=black@0.50:t=fill",
         # Row 1: channel title.
-        f"drawtext=fontfile={bold}:text={t}:x=24:y=528:fontsize=40:fontcolor=white:{shadow}",
+        f"drawtext=fontfile={bold}:text={t}:x={SAFE_X}:y=528:fontsize={title_size}:fontcolor=white:{shadow}",
         # Row 2: host credit.
-        f"drawtext=fontfile={fp}:text={h}:x=24:y=578:fontsize=26:fontcolor=white@0.80:{shadow}",
+        f"drawtext=fontfile={fp}:text={h}:x={SAFE_X}:y=578:fontsize=26:fontcolor=white@0.80:{shadow}",
         # Row 3 right: genre · mood pill — always visible.
-        f"drawtext=fontfile={fp}:text={gm}:x=w-tw-24:y=618:fontsize=22:fontcolor=white@0.70:{shadow}",
+        f"drawtext=fontfile={fp}:text={gm}:x=w-tw-{SAFE_X}:y=618:fontsize=22:fontcolor=white@0.70:{shadow}",
     ]
 
     # Row 4 left: sponsor lower-third — small, low-opacity.
     if sponsor_text:
-        s = _escape_drawtext(sponsor_text)
+        s = _escape_drawtext(_fit(sponsor_text, 560, 18)[0])
         parts.append(
-            f"drawtext=fontfile={fp}:text={s}:x=24:y=648:fontsize=18:fontcolor=white@0.55:{shadow}"
+            f"drawtext=fontfile={fp}:text={s}:x={SAFE_X}:y=648:fontsize=18:fontcolor=white@0.55:{shadow}"
         )
 
     # Row 3 left: per-track now-playing — one entry per track, time-windowed.
     for start, end, track_title, track_artist in track_times:
         if not track_title and not track_artist:
             continue
-        if track_artist and track_title:
-            now_playing = _escape_drawtext(f"{track_artist} — {track_title}")  # em dash
-        else:
-            now_playing = _escape_drawtext(track_title or track_artist)
+        joined = " — ".join(v for v in (track_artist, track_title) if v)  # em dash
+        text, size = _fit(joined, 740, 22, 16)
+        now_playing = _escape_drawtext(text)
         parts.append(
             f"drawtext=fontfile={fp}:text={now_playing}"
             f":enable='between(t,{start:.3f},{end:.3f})'"
-            f":x=24:y=618:fontsize=22:fontcolor=white@0.90:{shadow}"
+            f":x={SAFE_X}:y=618:fontsize={size}:fontcolor=white@0.90:{shadow}"
         )
 
     # Row 4 right: per-track "CODE · wavepalace.live  follow code" — bold, right-aligned, time-windowed.
@@ -144,7 +165,7 @@ def _drawtext_overlay(
         parts.append(
             f"drawtext=fontfile={bold}:text={label}"
             f":enable='between(t,{start:.3f},{end:.3f})'"
-            f":x=w-tw-24:y=660:fontsize=22:fontcolor=white@0.85:{shadow}"
+            f":x=w-tw-{SAFE_X}:y=660:fontsize=22:fontcolor=white@0.85:{shadow}"
         )
 
     return ",".join(parts)
@@ -177,6 +198,9 @@ def _drawtext_split_screen(
     bold = str(bold_candidate) if bold_candidate.exists() else str(regular)
     fp = str(regular)
 
+    left_width = _SPLIT_LEFT_W - SAFE_X - 24
+    title, title_size = _fit(title, left_width, 32, 20)
+    host_name, host_size = _fit(host_name, left_width, 34, 20)
     t  = _escape_drawtext(title)
     h  = _escape_drawtext(host_name)
     gm = _escape_drawtext(
@@ -184,9 +208,9 @@ def _drawtext_split_screen(
     )
 
     shadow = "shadowx=1:shadowy=1:shadowcolor=black@0.80"
-    LX = 18    # left panel text left-margin
-    RX = 558   # right panel text left-margin
-    RR = 1260  # right panel right-align anchor (x = RR - tw)
+    LX = SAFE_X
+    RX = _SPLIT_LEFT_W + 40          # right panel text left-margin
+    RR = 1280 - SAFE_X               # right-align anchor (x = RR - tw)
 
     parts = [
         # Left panel: bottom scrim (200px tall)
@@ -197,17 +221,17 @@ def _drawtext_split_screen(
         # Left: "CHANNEL" label
         f"drawtext=fontfile={bold}:text=CHANNEL:x={LX}:y=530:fontsize=13:fontcolor=#38e8ff:{shadow}",
         # Left: channel title
-        f"drawtext=fontfile={bold}:text={t}:x={LX}:y=548:fontsize=32:fontcolor=white:{shadow}",
+        f"drawtext=fontfile={bold}:text={t}:x={LX}:y=548:fontsize={title_size}:fontcolor=white:{shadow}",
         # Left: "HOSTED BY" label
         f"drawtext=fontfile={fp}:text=HOSTED BY:x={LX}:y=592:fontsize=12:fontcolor=#ff5cc8:{shadow}",
         # Left: host name
-        f"drawtext=fontfile={bold}:text={h}:x={LX}:y=608:fontsize=34:fontcolor=white:{shadow}",
+        f"drawtext=fontfile={bold}:text={h}:x={LX}:y=608:fontsize={host_size}:fontcolor=white:{shadow}",
         # Left: tagline
         f"drawtext=fontfile={fp}:text=Curated Vibes · Real Music · Always On"
         f":x={LX}:y=668:fontsize=11:fontcolor=white@0.40:{shadow}",
 
         # Right: WavePalace logo (top-right)
-        f"drawtext=fontfile={bold}:text=WavePalace:x={RR}-tw:y=34:fontsize=22:fontcolor=#ece9ff:{shadow}",
+        f"drawtext=fontfile={bold}:text=WavePalace:x={RR}-tw:y={SAFE_Y}:fontsize=22:fontcolor=#ece9ff:{shadow}",
         # Right: "NOW PLAYING" badge — 1px border box + label
         f"drawbox=x={RX - 2}:y=80:w=152:h=26:color=white@0.18:t=1",
         f"drawtext=fontfile={bold}:text=NOW PLAYING:x={RX + 6}:y=87:fontsize=12:fontcolor=#a78bfa:{shadow}",
@@ -215,18 +239,19 @@ def _drawtext_split_screen(
 
     # Right: genre/mood (bottom-left of right panel)
     if gm:
+        gm = _escape_drawtext(_fit(f"{genre} · {mood}" if (genre and mood) else (genre or mood), 460, 13)[0])
         parts.append(
-            f"drawtext=fontfile={fp}:text={gm}:x={RX}:y=670:fontsize=13:fontcolor=white@0.50:{shadow}"
+            f"drawtext=fontfile={fp}:text={gm}:x={RX}:y=668:fontsize=13:fontcolor=white@0.50:{shadow}"
         )
 
     # Right: wavepalace.live (bottom-right)
     parts.append(
-        f"drawtext=fontfile={fp}:text=wavepalace.live:x={RR}-tw:y=670:fontsize=13:fontcolor=white@0.35:{shadow}"
+        f"drawtext=fontfile={fp}:text=wavepalace.live:x={RR}-tw:y=668:fontsize=13:fontcolor=white@0.35:{shadow}"
     )
 
     # Right: sponsor credit (optional, small, below artist area)
     if sponsor_text:
-        s = _escape_drawtext(sponsor_text)
+        s = _escape_drawtext(_fit(sponsor_text, RR - RX, 12)[0])
         parts.append(
             f"drawtext=fontfile={fp}:text={s}:x={RX}:y=213:fontsize=12:fontcolor=white@0.50:{shadow}"
         )
@@ -234,14 +259,15 @@ def _drawtext_split_screen(
     # Right: per-track title + artist (time-windowed)
     for start, end, track_title, track_artist in track_times:
         if track_title:
-            tt = _escape_drawtext(track_title)
+            text, size = _fit(track_title, RR - RX, 46, 28)
+            tt = _escape_drawtext(text)
             parts.append(
                 f"drawtext=fontfile={bold}:text={tt}"
                 f":enable='between(t,{start:.3f},{end:.3f})'"
-                f":x={RX}:y=124:fontsize=46:fontcolor=#ece9ff:{shadow}"
+                f":x={RX}:y=124:fontsize={size}:fontcolor=#ece9ff:{shadow}"
             )
         if track_artist:
-            ta = _escape_drawtext(track_artist)
+            ta = _escape_drawtext(_fit(track_artist, RR - RX, 20)[0])
             parts.append(
                 f"drawtext=fontfile={fp}:text={ta}"
                 f":enable='between(t,{start:.3f},{end:.3f})'"

@@ -15,3 +15,18 @@ def test_frame_sits_under_the_text_and_split_screen_skips_the_wordmark(tmp_path)
 
 def test_missing_frame_changes_nothing(tmp_path):
     assert _with_frame("drawbox=x=0", is_split=True, frame_dir=tmp_path) == "drawbox=x=0"
+
+
+def test_all_text_stays_in_the_title_safe_area():
+    import re
+
+    from app.services.mux_service import SAFE_X, SAFE_Y, _drawtext_overlay, _drawtext_split_screen
+
+    long = "An Extremely Long Name That Would Otherwise Run Off The Edge Of The Video " * 2
+    for build in (_drawtext_overlay, _drawtext_split_screen):
+        chain = build(long, long, "House", "Warm", __file__, [(0, 9, long, long)], long, [(0, 9, "AB1234")])
+        assert "{" not in chain and long not in chain
+        for x in re.findall(r"drawtext=[^,]*?:x=(\d+):", chain):
+            assert int(x) >= SAFE_X
+        for y, size in re.findall(r"drawtext=[^,]*?:y=(\d+):fontsize=(\d+)", chain):
+            assert SAFE_Y <= int(y) and int(y) + int(size) <= 720 - SAFE_Y

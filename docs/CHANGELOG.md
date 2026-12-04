@@ -6,6 +6,7 @@ All notable changes to this project are documented here.
 
 ### Added
 - Rebuilt VRChat videos get a thin violet/cyan edge glow and accent line; full-bleed videos also get a "Wave Palace" wordmark (split-screen already has one). Applies the next time a video is rebuilt
+- All burned-in text and the wordmark sit inside a title-safe area (64px sides, 36px top and bottom); long names shrink or are trimmed with an ellipsis
 
 ## [0.25.0] — Live and upcoming events
 
