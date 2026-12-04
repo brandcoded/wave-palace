@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here.
 
+## [0.27.1] — Follow code wording
+
+### Changed
+- VRChat videos read "Follow at wavepalace.live · code LNCOME" (split-screen: "Follow code LNCOME")
+- Rebuild logs say which next-event line was used; `/api/mux/status` reports build `next-event-v2`
+
 ## [0.27.0] — Next group event on VRChat videos
 
 ### Added

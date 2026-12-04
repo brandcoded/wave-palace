@@ -106,7 +106,7 @@ def _drawtext_overlay(
       Row 3 left (y=618): Artist — Track — time-windowed per track
       Row 3 right (y=618): genre · mood — static
       Row 4 left (y=648): Sponsor text — static (optional)
-      Row 4 right (y=660): LNPROJ  ·  wavepalace.live  follow code — time-windowed per track
+      Row 4 right (y=660): Follow at wavepalace.live · code LNPROJ — time-windowed per track
 
     Returns an empty string when the font file is not present so the mux still
     succeeds without text overlay.
@@ -162,9 +162,9 @@ def _drawtext_overlay(
             f":x={SAFE_X}:y=618:fontsize={size}:fontcolor=white@0.90:{shadow}"
         )
 
-    # Row 4 right: per-track "CODE · wavepalace.live  follow code" — bold, right-aligned, time-windowed.
+    # Row 4 right: per-track "Follow at wavepalace.live · code CODE" — bold, right-aligned, time-windowed.
     for start, end, code in track_codes:
-        label = _escape_drawtext(f"{code}  ·  wavepalace.live  follow code")
+        label = _escape_drawtext(f"Follow at wavepalace.live  ·  code {code}")
         parts.append(
             f"drawtext=fontfile={bold}:text={label}"
             f":enable='between(t,{start:.3f},{end:.3f})'"
@@ -290,7 +290,7 @@ def _drawtext_split_screen(
 
     # Right: per-track follow code (time-windowed, bottom-right)
     for start, end, code in track_codes:
-        label = _escape_drawtext(f"{code}  ·  follow code")
+        label = _escape_drawtext(f"Follow code  {code}")
         parts.append(
             f"drawtext=fontfile={bold}:text={label}"
             f":enable='between(t,{start:.3f},{end:.3f})'"
@@ -838,6 +838,11 @@ class MuxService:
 
             current = await current_line(self._calendar, channel)
             event_line, event_starts = current if current is not None else stored_line(channel)
+
+            logger.info(
+                "Next-event line for '%s': %s", slug,
+                "calendars unreadable, kept %r" % event_line if current is None else repr(event_line),
+            )
 
             common_kw = dict(
                 title=_join(channel.get("title", "")),

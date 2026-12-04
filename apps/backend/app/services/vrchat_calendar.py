@@ -126,6 +126,7 @@ class VRChatCalendar:
                         self._retry_after = time.time() + CACHE_SECONDS
                         return
                     if res.status_code not in (200, 403, 404):
+                        logger.warning("VRChat calendar %s answered %s", group_id, res.status_code)
                         continue  # a VRChat outage must not read as "no events"
                     body = res.json() if res.status_code == 200 else {}
                     rows = body.get("results") if isinstance(body, dict) else body
