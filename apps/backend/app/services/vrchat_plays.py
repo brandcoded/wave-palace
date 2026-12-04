@@ -20,6 +20,11 @@ logger = logging.getLogger("wavepalace.vrchat_plays")
 # A player may request the same link several times while loading.
 _REPEAT_SECONDS = 600
 
+# Channels with an endless (HLS) link. Hand-listed while it is a one-channel test.
+ENDLESS_LINKS = {
+    "late-night-house": "https://wavepalace-hls-test.brandcodedllc.workers.dev/late-night-house.m3u8",
+}
+
 
 def counted_link(slug: str, direct_url: str) -> str:
     """The counting link for a channel, or the direct URL while counting is off."""
@@ -86,7 +91,10 @@ class VRChatPlayService:
             return None
         return channel.get("liveStreamUrl") or channel.get("vrchatPlaybackUrl") or None
 
-    async def record(self, slug: str, ip: str) -> None:
+    async def endless_target(self, slug: str) -> str | None:
+        return ENDLESS_LINKS.get(slug) if await self.target(slug) else None
+
+    async def record(self, slug: str, ip: str, ongoing: bool = False) -> None:
         """Never raises: counting must not stop a video from playing."""
         day = datetime.now(timezone.utc).date().isoformat()
         visitor = hashlib.sha256(f"{self._secret}|{day}|{ip}".encode()).hexdigest()[:24]
@@ -94,6 +102,8 @@ class VRChatPlayService:
         if len(self._recent) > 10_000:
             self._recent.clear()
         if now - self._recent.get((slug, visitor), 0) < _REPEAT_SECONDS:
+            if ongoing:  # an endless player may keep asking; that is still one play
+                self._recent[(slug, visitor)] = now
             return
         self._recent[(slug, visitor)] = now
         try:

@@ -1143,3 +1143,7 @@ internal metric.
 - `GET /api/metrics/vrchat?start&end` — staff. `[{channel_slug, channel_title, opens, connections}]`.
 - `GET /api/channels/{slug}/events` — public. `{live: [...], upcoming: [...]}` of `{title, starts_at, ends_at, group, sponsored}`.
 - `GET /api/admin/channels/{slug}/calendar` — staff. `{state, found}`.
+
+## GET /api/vrchat/play/{slug}.m3u8
+
+Counts a play and redirects (302) to the channel's endless HLS playlist. 404 when the channel has none or is unpublished. Reached publicly as `wavepalace.live/{slug}.m3u8`.

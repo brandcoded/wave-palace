@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here.
 
+## [0.28.0] — Endless link test (Late Night House)
+
+### Added
+- `wavepalace.live/late-night-house.m3u8` plays the clock-based endless stream (`infra/hls-test`) and counts the play
+- `GET /api/vrchat/play/{slug}.m3u8`
+
 ## [0.27.1] — Rotating events and clearer follow wording
 
 ### Changed

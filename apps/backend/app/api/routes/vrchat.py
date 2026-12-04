@@ -17,6 +17,13 @@ from app.services.vrchat_plays import VRChatPlayService
 router = APIRouter(tags=["vrchat"])
 
 
+def _client_ip(request: Request) -> str:
+    forwarded = request.headers.get("x-forwarded-for")
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
+
+
 @router.api_route("/api/vrchat/play/{slug}.mp4", methods=["GET", "HEAD"])
 async def play(
     slug: str,
@@ -27,11 +34,21 @@ async def play(
     if url is None:
         raise HTTPException(status_code=404, detail="Channel not found")
     if request.method == "GET":
-        forwarded = request.headers.get("x-forwarded-for")
-        ip = forwarded.split(",")[0].strip() if forwarded else (
-            request.client.host if request.client else "unknown"
-        )
-        await service.record(slug, ip)
+        await service.record(slug, _client_ip(request))
+    return RedirectResponse(url, status_code=302, headers={"Cache-Control": "no-store"})
+
+
+@router.api_route("/api/vrchat/play/{slug}.m3u8", methods=["GET", "HEAD"])
+async def play_endless(
+    slug: str,
+    request: Request,
+    service: VRChatPlayService = Depends(get_vrchat_play_service),
+) -> RedirectResponse:
+    url = await service.endless_target(slug)
+    if url is None:
+        raise HTTPException(status_code=404, detail="No endless link for this channel")
+    if request.method == "GET":
+        await service.record(slug, _client_ip(request), ongoing=True)
     return RedirectResponse(url, status_code=302, headers={"Cache-Control": "no-store"})
 
 
