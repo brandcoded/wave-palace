@@ -7,6 +7,7 @@ All notable changes to this project are documented here.
 ### Changed
 - Up to 4 timed events take turns on VRChat videos: one every 45 seconds, on screen for 12 with a fade in and out
 - Follow line reads "Follow this channel · wavepalace.live/followme · code LNCOME"
+- Event lines are labelled "Next event:" and "Upcoming event:"
 - Rebuild logs say which next-event line was used; `/api/mux/status` reports build `next-event-v2`
 
 ## [0.27.0] — Next group event on VRChat videos

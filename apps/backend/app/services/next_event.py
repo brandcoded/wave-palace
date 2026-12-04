@@ -19,7 +19,7 @@ ZONE = ZoneInfo("America/New_York")
 ALL_DAY = timedelta(hours=12)
 CHECK_SECONDS = 3600
 FIRST_CHECK_SECONDS = 120
-TITLE_CHARS = 36
+TITLE_CHARS = 32
 MAX_EVENTS = 4
 
 
@@ -39,7 +39,7 @@ def format_lines(upcoming: list[dict]) -> list[dict]:
             continue
         when = event["starts_at"].astimezone(ZONE)
         stamp = f"{when:%a, %b} {when.day} · {when.hour % 12 or 12}:{when:%M %p} ET"
-        label = "Coming up" if items else "Next"
+        label = "Upcoming event" if items else "Next event"
         items.append({
             "line": f"{label}: {_clean(event['title'])}  ·  {stamp}",
             "starts": event["starts_at"].isoformat(),

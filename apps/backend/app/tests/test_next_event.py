@@ -16,8 +16,8 @@ def test_lists_timed_events_in_eastern_time():
     items = next_event.format_lines(
         [event("Loft", hours=23.98), event("Guest DJ\u02f8 Ty \uff5c Jig \U0001F389")] + [event("More")] * 9
     )
-    assert items[0] == {"line": "Next: Guest DJ: Ty | Jig  ·  Sat, Dec 5 · 10:00 PM ET", "starts": START.isoformat()}
-    assert items[1]["line"].startswith("Coming up: More")
+    assert items[0] == {"line": "Next event: Guest DJ: Ty | Jig  ·  Sat, Dec 5 · 10:00 PM ET", "starts": START.isoformat()}
+    assert items[1]["line"].startswith("Upcoming event: More")
     assert len(items) == next_event.MAX_EVENTS
     assert next_event.format_lines([event(hours=24)]) == []
 
