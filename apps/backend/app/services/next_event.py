@@ -39,9 +39,8 @@ def format_lines(upcoming: list[dict]) -> list[dict]:
             continue
         when = event["starts_at"].astimezone(ZONE)
         stamp = f"{when:%a, %b} {when.day} · {when.hour % 12 or 12}:{when:%M %p} ET"
-        label = "Upcoming event" if items else "Next event"
         items.append({
-            "line": f"{label}: {_clean(event['title'])}  ·  {stamp}",
+            "line": f"{_clean(event['title'])}  ·  {stamp}",
             "starts": event["starts_at"].isoformat(),
         })
         if len(items) == MAX_EVENTS:

@@ -174,7 +174,7 @@ def _drawtext_overlay(
     # Top right: group events (the frame wordmark holds the top left).
     parts += _event_filters(
         event_lines, event_dir, 820, 22, 16,
-        f"fontfile={bold}:x=w-tw-{SAFE_X}:y={SAFE_Y + 8}:fontcolor=white:box=1:boxcolor=black@0.50:boxborderw=8",
+        bold, f"w-tw-{SAFE_X}", SAFE_Y + 6, "box=1:boxcolor=black@0.50:boxborderw=6",
     )
 
     return ",".join(parts)
@@ -292,7 +292,7 @@ def _drawtext_split_screen(
     # Right: group events, between the visualizer and the bottom tags.
     parts += _event_filters(
         event_lines, event_dir, RR - RX, 18, 13,
-        f"fontfile={bold}:x={RX}:y=600:fontcolor=#38e8ff:{shadow}",
+        bold, str(RX), 572, shadow,
     )
 
     return ",".join(parts)
@@ -306,7 +306,11 @@ _EVENT_EVERY = 45  # seconds from one appearance to the next
 _EVENT_SHOWN = 12  # seconds on screen, including a 1 s fade each way
 
 
-def _event_filters(lines: list[str], event_dir: str, width: int, size: int, min_size: int, style: str) -> list[str]:
+def _event_filters(
+    lines: list[str], event_dir: str, width: int, size: int, min_size: int,
+    font: str, x: str, y: int, style: str,
+) -> list[str]:
+    """A two-line card: an "UPCOMING EVENT" heading above each event in turn."""
     if not lines or not event_dir:
         return []
     cycle = _EVENT_EVERY * len(lines)
@@ -318,9 +322,11 @@ def _event_filters(lines: list[str], event_dir: str, width: int, size: int, min_
         start = 5 + i * _EVENT_EVERY
         at = f"mod(t,{cycle})"
         alpha = f"max(0,min(1,min({at}-{start},{start + _EVENT_SHOWN}-{at})))"
+        timing = f":alpha='{alpha}':enable='between({at},{start},{start + _EVENT_SHOWN})'"
+        shared = f"fontfile={font}:x={x}:{style}{timing}"
+        filters.append(f"drawtext=text=UPCOMING EVENT:y={y}:fontsize=14:fontcolor=#38e8ff:{shared}")
         filters.append(
-            f"drawtext=textfile={path}:expansion=none:fontsize={fitted}:{style}"
-            f":alpha='{alpha}':enable='between({at},{start},{start + _EVENT_SHOWN})'"
+            f"drawtext=textfile={path}:expansion=none:y={y + 28}:fontsize={fitted}:fontcolor=white:{shared}"
         )
     return filters
 

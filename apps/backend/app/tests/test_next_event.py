@@ -16,8 +16,8 @@ def test_lists_timed_events_in_eastern_time():
     items = next_event.format_lines(
         [event("Loft", hours=23.98), event("Guest DJ\u02f8 Ty \uff5c Jig \U0001F389")] + [event("More")] * 9
     )
-    assert items[0] == {"line": "Next event: Guest DJ: Ty | Jig  ·  Sat, Dec 5 · 10:00 PM ET", "starts": START.isoformat()}
-    assert items[1]["line"].startswith("Upcoming event: More")
+    assert items[0] == {"line": "Guest DJ: Ty | Jig  ·  Sat, Dec 5 · 10:00 PM ET", "starts": START.isoformat()}
+    assert items[1]["line"].startswith("More  ·")
     assert len(items) == next_event.MAX_EVENTS
     assert next_event.format_lines([event(hours=24)]) == []
 
@@ -81,11 +81,12 @@ def test_events_take_turns_and_fade(tmp_path):
 
     font = tmp_path / "DejaVuSans.ttf"
     font.write_bytes(b"")
-    lines = ["Next: Party, Part 2  ·  10:00 PM ET", "Coming up: Another"]
+    lines = ["Party, Part 2  ·  10:00 PM ET", "Another"]
     for draw in (mux_service._drawtext_overlay, mux_service._drawtext_split_screen):
         chain = draw("T", "H", "G", "M", str(font), event_lines=lines, event_dir=str(tmp_path))
         assert "between(mod(t,90),5,17)" in chain
         assert "between(mod(t,90),50,62)" in chain
-        assert chain.count(":alpha='") == 2
+        assert chain.count(":alpha='") == 4
+        assert chain.count("text=UPCOMING EVENT") == 2
         assert "Party" not in chain
-        assert (tmp_path / "event0.txt").read_text(encoding="utf-8").startswith("Next: Party, Part 2")
+        assert (tmp_path / "event0.txt").read_text(encoding="utf-8").startswith("Party, Part 2")
