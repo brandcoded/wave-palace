@@ -14,8 +14,7 @@ Run from this folder:
 Check: it starts; two people see the same moment; it survives the restart at
 about 15 minutes; Quest works.
 
-The pieces are a snapshot: rebuilding the channel video does not update them.
-To refresh, change `v1` to `v2` in both `prepare.sh` and `wrangler.toml`, then
-repeat steps 2 and 3.
+Rebuilding the channel video now replaces the pieces automatically
+(`app/services/endless_stream.py`); steps 2 and 3 are first-time setup only.
 
 Remove: `npx wrangler@4 delete`, then delete `hls-test/` in the R2 bucket.

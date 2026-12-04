@@ -27,6 +27,7 @@ from app.core.config import get_settings
 from app.repositories.channel_repository import ChannelRepository
 from app.repositories.r2_repository import R2Repository
 from app.schemas.sponsor import Sponsor, sponsor_is_live
+from app.services import endless_stream
 from app.services.next_event import current_events, stored_events
 
 logger = logging.getLogger("wavepalace.mux")
@@ -921,12 +922,22 @@ class MuxService:
                     )
                 )
 
+            folder = endless_stream.FOLDERS.get(slug)
+            if folder:
+                cmd = endless_stream.with_cut_points(cmd)
+
             logger.info("Running: %s", " ".join(cmd))
             await _run_ffmpeg(cmd)
 
             public_url = await asyncio.to_thread(
                 self._r2.upload_file, output_path, r2_key, "video/mp4", "public, max-age=60"
             )
+
+            if folder:
+                try:
+                    await endless_stream.publish(output_path, tmp_path, folder, self._r2, _run_ffmpeg)
+                except Exception:  # noqa: BLE001 - the normal video is already published
+                    logger.exception("ENDLESS LINK FAILED for '%s'", slug)
 
         await self._repository.update(slug, {
             "vrchatPlaybackUrl": public_url,

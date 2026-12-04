@@ -7,6 +7,7 @@ All notable changes to this project are documented here.
 ### Added
 - `wavepalace.live/late-night-house.m3u8` plays the clock-based endless stream (`infra/hls-test`) and counts the play
 - `GET /api/vrchat/play/{slug}.m3u8`
+- Each rebuild of that channel is encoded with a cut point every 6 s (capped at 2.5 Mbps video) and sliced without re-encoding; the endless link updates itself and old pieces are removed (the previous set is kept)
 
 ## [0.27.1] — Rotating events and clearer follow wording
 

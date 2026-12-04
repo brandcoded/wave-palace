@@ -7,6 +7,7 @@ Only used by the mux service — not needed for read-only channel serving.
 from __future__ import annotations
 
 import logging
+import re
 from pathlib import Path
 
 from app.core.config import Settings
@@ -130,3 +131,24 @@ class R2Repository:
         public_url = f"{self._public_base}/{r2_key}"
         logger.info("Upload complete: %s", public_url)
         return public_url
+
+    def delete_old_versions(self, prefix: str, keep: int) -> int:
+        """Delete all but the newest *keep* ``r<timestamp>/`` folders under *prefix*.
+
+        Anything else under the prefix is left alone.
+        """
+        pattern = re.compile(re.escape(prefix) + r"r(\d+)/")
+        versions: dict[int, list[str]] = {}
+        for page in self._client.get_paginator("list_objects_v2").paginate(
+            Bucket=self._bucket, Prefix=f"{prefix}r"
+        ):
+            for item in page.get("Contents", []):
+                match = pattern.match(item["Key"])
+                if match:
+                    versions.setdefault(int(match.group(1)), []).append(item["Key"])
+        old = [key for version in sorted(versions)[:-keep] for key in versions[version]]
+        for start in range(0, len(old), 1000):
+            self._client.delete_objects(
+                Bucket=self._bucket, Delete={"Objects": [{"Key": k} for k in old[start : start + 1000]]}
+            )
+        return len(old)
