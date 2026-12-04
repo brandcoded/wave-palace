@@ -12,18 +12,21 @@ def event(title="Party", hours=2, start=START):
     return {"title": title, "starts_at": start, "ends_at": start + timedelta(hours=hours)}
 
 
-def test_skips_all_day_events_and_formats_pacific_time():
-    line, starts = next_event.format_line([event("Loft", hours=23.98), event("Guest DJ˸ Ty ｜ Jig \U0001F389")])
-    assert line == "Next: Guest DJ: Ty | Jig  ·  Sat, Dec 5 · 10:00 PM ET"
-    assert starts == START
-    assert next_event.format_line([event(hours=24)]) == ("", None)
+def test_lists_timed_events_in_eastern_time():
+    items = next_event.format_lines(
+        [event("Loft", hours=23.98), event("Guest DJ\u02f8 Ty \uff5c Jig \U0001F389")] + [event("More")] * 9
+    )
+    assert items[0] == {"line": "Next: Guest DJ: Ty | Jig  ·  Sat, Dec 5 · 10:00 PM ET", "starts": START.isoformat()}
+    assert items[1]["line"].startswith("Coming up: More")
+    assert len(items) == next_event.MAX_EVENTS
+    assert next_event.format_lines([event(hours=24)]) == []
 
 
-def test_stored_line_is_dropped_once_its_event_started():
-    channel = {"muxEventLine": "Next: Party", "muxEventStartsAt": START.isoformat()}
-    assert next_event.stored_line(channel, START - timedelta(hours=1))[0] == "Next: Party"
-    assert next_event.stored_line(channel, START)[0] == ""
-    assert next_event.stored_line({})[0] == ""
+def test_stored_events_drop_once_started():
+    channel = {"muxEvents": next_event.format_lines([event()])}
+    assert next_event.stored_events(channel, START - timedelta(hours=1))
+    assert next_event.stored_events(channel, START) == []
+    assert next_event.stored_events({}) == []
 
 
 class Calendar:
@@ -60,28 +63,29 @@ def rebuilt(repo, calendar):
     return asyncio.run(next_event.rebuild_changed(repo, calendar, rebuild))
 
 
-def test_rebuilds_only_when_the_line_changes():
-    line = next_event.format_line([event()])[0]
+def test_rebuilds_only_when_the_lines_change():
+    lines = next_event.format_lines([event()])
     assert rebuilt(Repo(), Calendar([event()])) == ["a"]
-    assert rebuilt(Repo(muxEventLine=line), Calendar([event()])) == []
-    assert rebuilt(Repo(muxEventLine=line), Calendar([])) == ["a"]  # cancelled
+    assert rebuilt(Repo(muxEvents=lines), Calendar([event()])) == []
+    assert rebuilt(Repo(muxEvents=lines), Calendar([])) == ["a"]  # cancelled
 
 
 def test_never_rebuilds_on_unreadable_calendar_or_unbuilt_video():
-    assert rebuilt(Repo(muxEventLine="old"), Calendar([], readable=False)) == []
+    assert rebuilt(Repo(muxEvents=[{"line": "old", "starts": START.isoformat()}]), Calendar([], readable=False)) == []
     assert rebuilt(Repo(muxLastAt=None), Calendar([event()])) == []
     assert rebuilt(Repo(isPublished=False), Calendar([event()])) == []
 
 
-def test_line_reaches_ffmpeg_through_a_text_file(tmp_path):
+def test_events_take_turns_and_fade(tmp_path):
     from app.services import mux_service
 
     font = tmp_path / "DejaVuSans.ttf"
     font.write_bytes(b"")
-    line = "Next: Party, Part 2  ·  Sat, Dec 5 · 10:00 PM ET"
+    lines = ["Next: Party, Part 2  ·  10:00 PM ET", "Coming up: Another"]
     for draw in (mux_service._drawtext_overlay, mux_service._drawtext_split_screen):
-        file = tmp_path / "next_event.txt"
-        chain = draw("T", "H", "G", "M", str(font), event_line=line, event_file=str(file))
-        assert f"textfile={file}:expansion=none" in chain
+        chain = draw("T", "H", "G", "M", str(font), event_lines=lines, event_dir=str(tmp_path))
+        assert "between(mod(t,90),5,17)" in chain
+        assert "between(mod(t,90),50,62)" in chain
+        assert chain.count(":alpha='") == 2
         assert "Party" not in chain
-        assert file.read_text(encoding="utf-8").startswith("Next: Party, Part 2")
+        assert (tmp_path / "event0.txt").read_text(encoding="utf-8").startswith("Next: Party, Part 2")

@@ -2,10 +2,11 @@
 
 All notable changes to this project are documented here.
 
-## [0.27.1] — Follow code wording
+## [0.27.1] — Rotating events and clearer follow wording
 
 ### Changed
-- VRChat videos read "Follow at wavepalace.live · code LNCOME" (split-screen: "Follow code LNCOME")
+- Up to 4 timed events take turns on VRChat videos: one every 45 seconds, on screen for 12 with a fade in and out
+- Follow line reads "Follow this channel · wavepalace.live/followme · code LNCOME"
 - Rebuild logs say which next-event line was used; `/api/mux/status` reports build `next-event-v2`
 
 ## [0.27.0] — Next group event on VRChat videos

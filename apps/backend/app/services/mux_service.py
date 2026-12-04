@@ -27,7 +27,7 @@ from app.core.config import get_settings
 from app.repositories.channel_repository import ChannelRepository
 from app.repositories.r2_repository import R2Repository
 from app.schemas.sponsor import Sponsor, sponsor_is_live
-from app.services.next_event import current_line, stored_line
+from app.services.next_event import current_events, stored_events
 
 logger = logging.getLogger("wavepalace.mux")
 
@@ -94,8 +94,8 @@ def _drawtext_overlay(
     track_times: list[tuple[float, float, str, str]] = (),
     sponsor_text: str = "",
     track_codes: list[tuple[float, float, str]] = (),
-    event_line: str = "",
-    event_file: str = "",
+    event_lines: list[str] = (),
+    event_dir: str = "",
 ) -> str:
     """Return a comma-joined FFmpeg filter chain that burns channel info and
     per-track now-playing text into the bottom portion of a 1280×720 frame.
@@ -106,7 +106,7 @@ def _drawtext_overlay(
       Row 3 left (y=618): Artist — Track — time-windowed per track
       Row 3 right (y=618): genre · mood — static
       Row 4 left (y=648): Sponsor text — static (optional)
-      Row 4 right (y=660): Follow at wavepalace.live · code LNPROJ — time-windowed per track
+      Row 4 right (y=660): Follow this channel · …/followme · code LNPROJ — time-windowed per track
 
     Returns an empty string when the font file is not present so the mux still
     succeeds without text overlay.
@@ -144,7 +144,7 @@ def _drawtext_overlay(
 
     # Row 4 left: sponsor lower-third — small, low-opacity.
     if sponsor_text:
-        s = _escape_drawtext(_fit(sponsor_text, 560, 18)[0])
+        s = _escape_drawtext(_fit(sponsor_text, 440, 18)[0])
         parts.append(
             f"drawtext=fontfile={fp}:text={s}:x={SAFE_X}:y=648:fontsize=18:fontcolor=white@0.55:{shadow}"
         )
@@ -162,23 +162,20 @@ def _drawtext_overlay(
             f":x={SAFE_X}:y=618:fontsize={size}:fontcolor=white@0.90:{shadow}"
         )
 
-    # Row 4 right: per-track "Follow at wavepalace.live · code CODE" — bold, right-aligned, time-windowed.
+    # Row 4 right: per-track "Follow this channel · …/followme · code CODE" — bold, right-aligned, time-windowed.
     for start, end, code in track_codes:
-        label = _escape_drawtext(f"Follow at wavepalace.live  ·  code {code}")
+        label = _escape_drawtext(f"Follow this channel  ·  wavepalace.live/followme  ·  code {code}")
         parts.append(
             f"drawtext=fontfile={bold}:text={label}"
             f":enable='between(t,{start:.3f},{end:.3f})'"
-            f":x=w-tw-{SAFE_X}:y=660:fontsize=22:fontcolor=white@0.85:{shadow}"
+            f":x=w-tw-{SAFE_X}:y=660:fontsize=18:fontcolor=white@0.90:{shadow}"
         )
 
-    # Top right: next group event (the frame wordmark holds the top left).
-    if event_line and event_file:
-        e, size = _fit(event_line, 820, 22, 16)
-        Path(event_file).write_text(e, encoding="utf-8")  # a file needs no escaping
-        parts.append(
-            f"drawtext=fontfile={bold}:textfile={event_file}:expansion=none:x=w-tw-{SAFE_X}:y={SAFE_Y + 8}"
-            f":fontsize={size}:fontcolor=white:box=1:boxcolor=black@0.50:boxborderw=8"
-        )
+    # Top right: group events (the frame wordmark holds the top left).
+    parts += _event_filters(
+        event_lines, event_dir, 820, 22, 16,
+        f"fontfile={bold}:x=w-tw-{SAFE_X}:y={SAFE_Y + 8}:fontcolor=white:box=1:boxcolor=black@0.50:boxborderw=8",
+    )
 
     return ",".join(parts)
 
@@ -192,8 +189,8 @@ def _drawtext_split_screen(
     track_times: list[tuple[float, float, str, str]] = (),
     sponsor_text: str = "",
     track_codes: list[tuple[float, float, str]] = (),
-    event_line: str = "",
-    event_file: str = "",
+    event_lines: list[str] = (),
+    event_dir: str = "",
 ) -> str:
     """Drawtext + drawbox filter chain for the split-screen layout (1280×720).
 
@@ -258,11 +255,6 @@ def _drawtext_split_screen(
             f"drawtext=fontfile={fp}:text={gm}:x={RX}:y=668:fontsize=13:fontcolor=white@0.50:{shadow}"
         )
 
-    # Right: wavepalace.live (bottom-right)
-    parts.append(
-        f"drawtext=fontfile={fp}:text=wavepalace.live:x={RR}-tw:y=668:fontsize=13:fontcolor=white@0.35:{shadow}"
-    )
-
     # Right: sponsor credit (optional, small, below artist area)
     if sponsor_text:
         s = _escape_drawtext(_fit(sponsor_text, RR - RX, 12)[0])
@@ -290,23 +282,47 @@ def _drawtext_split_screen(
 
     # Right: per-track follow code (time-windowed, bottom-right)
     for start, end, code in track_codes:
-        label = _escape_drawtext(f"Follow code  {code}")
+        label = _escape_drawtext(f"Follow this channel  ·  wavepalace.live/followme  ·  code {code}")
         parts.append(
             f"drawtext=fontfile={bold}:text={label}"
             f":enable='between(t,{start:.3f},{end:.3f})'"
-            f":x={RR}-tw:y=648:fontsize=14:fontcolor=white@0.80:{shadow}"
+            f":x={RR}-tw:y=648:fontsize=13:fontcolor=white@0.80:{shadow}"
         )
 
-    # Right: next group event, between the visualizer and the bottom tags.
-    if event_line and event_file:
-        e, size = _fit(event_line, RR - RX, 18, 13)
-        Path(event_file).write_text(e, encoding="utf-8")  # a file needs no escaping
-        parts.append(
-            f"drawtext=fontfile={bold}:textfile={event_file}:expansion=none:x={RX}:y=600"
-            f":fontsize={size}:fontcolor=#38e8ff:{shadow}"
-        )
+    # Right: group events, between the visualizer and the bottom tags.
+    parts += _event_filters(
+        event_lines, event_dir, RR - RX, 18, 13,
+        f"fontfile={bold}:x={RX}:y=600:fontcolor=#38e8ff:{shadow}",
+    )
 
     return ",".join(parts)
+
+
+# ---------------------------------------------------------------------------
+# Group events: one at a time, fading in and out
+# ---------------------------------------------------------------------------
+
+_EVENT_EVERY = 45  # seconds from one appearance to the next
+_EVENT_SHOWN = 12  # seconds on screen, including a 1 s fade each way
+
+
+def _event_filters(lines: list[str], event_dir: str, width: int, size: int, min_size: int, style: str) -> list[str]:
+    if not lines or not event_dir:
+        return []
+    cycle = _EVENT_EVERY * len(lines)
+    filters = []
+    for i, line in enumerate(lines):
+        text, fitted = _fit(line, width, size, min_size)
+        path = Path(event_dir) / f"event{i}.txt"
+        path.write_text(text, encoding="utf-8")  # a file needs no escaping
+        start = 5 + i * _EVENT_EVERY
+        at = f"mod(t,{cycle})"
+        alpha = f"max(0,min(1,min({at}-{start},{start + _EVENT_SHOWN}-{at})))"
+        filters.append(
+            f"drawtext=textfile={path}:expansion=none:fontsize={fitted}:{style}"
+            f":alpha='{alpha}':enable='between({at},{start},{start + _EVENT_SHOWN})'"
+        )
+    return filters
 
 
 # ---------------------------------------------------------------------------
@@ -836,12 +852,12 @@ class MuxService:
             viz_style: str = channel.get("visualizer_style") or "none"
             viz_theme: str = channel.get("visualizer_theme") or "violet"
 
-            current = await current_line(self._calendar, channel)
-            event_line, event_starts = current if current is not None else stored_line(channel)
-
+            current = await current_events(self._calendar, channel)
+            events = current if current is not None else stored_events(channel)
             logger.info(
-                "Next-event line for '%s': %s", slug,
-                "calendars unreadable, kept %r" % event_line if current is None else repr(event_line),
+                "Event lines for '%s'%s: %s", slug,
+                " (calendars unreadable, kept last)" if current is None else "",
+                [e["line"] for e in events],
             )
 
             common_kw = dict(
@@ -853,8 +869,8 @@ class MuxService:
                 track_times=track_times,
                 sponsor_text=_sponsor_text,
                 track_codes=track_codes,
-                event_line=event_line,
-                event_file=str(tmp_path / "next_event.txt"),
+                event_lines=[e["line"] for e in events],
+                event_dir=str(tmp_path),
             )
             text_overlay = (
                 _drawtext_split_screen(**common_kw)
@@ -909,8 +925,7 @@ class MuxService:
         await self._repository.update(slug, {
             "vrchatPlaybackUrl": public_url,
             "muxOutdated": False,
-            "muxEventLine": event_line,
-            "muxEventStartsAt": event_starts.isoformat() if event_starts else None,
+            "muxEvents": events,
             "muxLastAt": datetime.now(timezone.utc).isoformat(),
         })
         logger.info("Mux complete for '%s': %s", slug, public_url)
