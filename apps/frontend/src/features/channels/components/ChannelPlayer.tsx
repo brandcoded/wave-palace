@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Play, Pause, Volume2, VolumeX, AlertTriangle, User, X } from "lucide-react";
 import type { Sponsor, TrackItem } from "@/features/channels/types/channel";
-import { recordPlay, recordSponsorImpression, recordSponsorClick } from "@/features/channels/lib/channelApi";
+import { getChannelBySlug, recordPlay, recordSponsorImpression, recordSponsorClick } from "@/features/channels/lib/channelApi";
 import { displayFollowerCount, displayListenerCount, displayWorldsCount } from "@/features/channels/lib/metrics";
 import { makeFollowCode } from "@/features/channels/lib/followCode";
 import { recordListenEvent, getOrCreateSessionKey } from "@/features/me/lib/meApi";
@@ -30,9 +30,11 @@ interface ChannelPlayerProps {
   followerCount?: number;
   listenerCount?: number;
   worldsCount?: number;
+  seatsTaken?: number;
+  seatCapacity?: number;
 }
 
-export function ChannelPlayer({ tracks, coverImage, title, slug, visualLoopUrl, hostName, genre, mood, sponsor, visualizerStyle, visualizerTheme, visualizerBackdrop, followerCount, listenerCount, worldsCount }: ChannelPlayerProps) {
+export function ChannelPlayer({ tracks, coverImage, title, slug, visualLoopUrl, hostName, genre, mood, sponsor, visualizerStyle, visualizerTheme, visualizerBackdrop, followerCount, listenerCount, worldsCount, seatsTaken, seatCapacity }: ChannelPlayerProps) {
   const searchParams = useSearchParams();
   const player = useAudioPlayer();
   const followState = useChannelFollowState(slug);
@@ -41,6 +43,22 @@ export function ChannelPlayer({ tracks, coverImage, title, slug, visualLoopUrl, 
   const vizStyle  = visualizerStyle  ?? "none";
   const vizTheme  = visualizerTheme  ?? "violet";
   const vizBackdrop = visualizerBackdrop ?? "overlay_video";
+  // The page's count goes stale; ask again each minute while the tab is visible.
+  const [liveCount, setLiveCount] = useState(listenerCount);
+  const [seats, setSeats] = useState({ taken: seatsTaken ?? 0, capacity: seatCapacity ?? 0 });
+  useEffect(() => {
+    setLiveCount(listenerCount);
+    const id = setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      getChannelBySlug(slug)
+        .then((fresh) => {
+          setLiveCount(fresh.listener_count);
+          setSeats({ taken: fresh.seats_taken ?? 0, capacity: fresh.seat_capacity ?? 0 });
+        })
+        .catch(() => {}); // keep the last count
+    }, 60_000);
+    return () => clearInterval(id);
+  }, [slug, listenerCount]);
   const [muted, setMuted] = useState(false);
   const [errored, setErrored] = useState(false);
   const [sponsorDismissed, setSponsorDismissed] = useState(false);
@@ -299,10 +317,13 @@ export function ChannelPlayer({ tracks, coverImage, title, slug, visualLoopUrl, 
             <User className="h-3 w-3 shrink-0" /> Hosted by {hostName}
           </p>
           {(() => {
-            const listener = displayListenerCount(listenerCount);
+            const listener = displayListenerCount(liveCount);
             const followers = displayFollowerCount(followerCount);
             const worlds = displayWorldsCount(worldsCount);
-            if (!listener && !followers && !worlds) return null;
+            const room = seats.capacity > 0 && seats.taken > 0
+              ? seats.taken >= seats.capacity ? "VRChat room full" : `VRChat room ${seats.taken} of ${seats.capacity}`
+              : null;
+            if (!listener && !followers && !worlds && !room) return null;
             return (
               <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[10px] text-white/40">
                 {listener && (
@@ -313,6 +334,7 @@ export function ChannelPlayer({ tracks, coverImage, title, slug, visualLoopUrl, 
                 )}
                 {followers && <span>{followers}</span>}
                 {worlds && <span>{worlds}</span>}
+                {room && <span>{room}</span>}
               </p>
             );
           })()}

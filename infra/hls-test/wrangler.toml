@@ -5,6 +5,8 @@ workers_dev = true
 
 [vars]
 CHANNEL = "late-night-house"
+MAX_SEATS = "100"  # players at once; "0" turns the limit off
+STATS_URL = "https://api.wavepalace.live/api/vrchat/stream-stats"
 
 # Private bucket: no public access and no custom domain, ever.
 [[r2_buckets]]
@@ -16,3 +18,12 @@ bucket_name = "wavepalace-live"
 name = "LIMIT"
 namespace_id = "1001"
 simple = { limit = 120, period = 60 }
+
+# Seat list for the player limit.
+[[durable_objects.bindings]]
+name = "SEATS"
+class_name = "Seats"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Seats"]

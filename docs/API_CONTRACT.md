@@ -1147,3 +1147,15 @@ internal metric.
 ## GET /api/vrchat/play/{slug}.m3u8
 
 Counts a play and redirects (302) to the channel's endless HLS playlist. 404 when the channel has none or is unpublished. Reached publicly as `wavepalace.live/{slug}.m3u8`.
+
+## Endless link players
+
+`POST /api/vrchat/stream-stats` — header `x-stats-key` must equal `STATS_KEY`.
+Body `{"channel": "late-night-house", "seconds": 180}` (audio served since the last report), plus optional `seats_taken` and `capacity`.
+Channels return `seats_taken` and `seat_capacity` (0 = no recent report).
+`204`, `403` wrong or unset key, `404` channel without an endless link.
+
+`GET /api/metrics/stream?start&end` (admin) — per channel `channel_slug`,
+`players_now`, `peak_players` (5-minute blocks), `listening_hours`. Estimates.
+
+Channel `listener_count` now adds endless-link players to web listeners.

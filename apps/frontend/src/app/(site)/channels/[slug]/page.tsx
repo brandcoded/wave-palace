@@ -79,6 +79,8 @@ export default async function ChannelDetailPage({
             followerCount={channel.follower_count}
             listenerCount={channel.listener_count}
             worldsCount={channel.worlds_count}
+            seatsTaken={channel.seats_taken}
+            seatCapacity={channel.seat_capacity}
           />
 
           <p className="max-w-2xl leading-relaxed text-white/70">

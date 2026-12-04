@@ -2,15 +2,24 @@
 
 from __future__ import annotations
 
+import hmac
+import os
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, Response
+from pydantic import BaseModel, Field
 
-from app.api.dependencies import get_channel_service, get_vrchat_calendar, get_vrchat_play_service
+from app.api.dependencies import (
+    get_channel_service,
+    get_stream_stats_service,
+    get_vrchat_calendar,
+    get_vrchat_play_service,
+)
 from app.core.auth import get_current_admin
 from app.services.channel_service import ChannelService
 from app.services.metrics_service import resolve_range
+from app.services.stream_stats import StreamStatsService
 from app.services.vrchat_calendar import VRChatCalendar
 from app.services.vrchat_plays import VRChatPlayService
 
@@ -59,6 +68,38 @@ async def vrchat_report(
     service: VRChatPlayService = Depends(get_vrchat_play_service),
 ) -> list[dict]:
     return await service.report(*resolve_range(start, end))
+
+
+class StreamStatsIn(BaseModel):
+    channel: str
+    seconds: float = Field(gt=0, le=1_000_000)
+    seats_taken: int = Field(default=0, ge=0)
+    capacity: int = Field(default=0, ge=0)
+
+
+@router.post("/api/vrchat/stream-stats", status_code=204, response_class=Response, response_model=None)
+async def stream_stats(
+    body: StreamStatsIn,
+    request: Request,
+    stats: StreamStatsService = Depends(get_stream_stats_service),
+    plays: VRChatPlayService = Depends(get_vrchat_play_service),
+) -> None:
+    """Sent by the endless link's Worker, which holds the same STATS_KEY."""
+    key = os.getenv("STATS_KEY", "")
+    if not key or not hmac.compare_digest(request.headers.get("x-stats-key", "").encode(), key.encode()):
+        raise HTTPException(status_code=403, detail="Not allowed")
+    if await plays.endless_target(body.channel) is None:
+        raise HTTPException(status_code=404, detail="No endless link for this channel")
+    await stats.record(body.channel, body.seconds, body.seats_taken, body.capacity)
+
+
+@router.get("/api/metrics/stream", dependencies=[Depends(get_current_admin)])
+async def stream_report(
+    start: date | None = None,
+    end: date | None = None,
+    stats: StreamStatsService = Depends(get_stream_stats_service),
+) -> list[dict]:
+    return await stats.report(*resolve_range(start, end))
 
 
 @router.get("/api/channels/{slug}/events")

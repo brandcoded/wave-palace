@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented here.
 
+## [0.29.0] — Endless link players, 10-second pieces
+
+### Added
+- The Worker reports audio served; the website's "listening now" includes endless-link players, and Admin → Reports shows playing now, peak and listening hours
+- `POST /api/vrchat/stream-stats` (Worker only) and `GET /api/metrics/stream` (admin); needs `STATS_KEY` on both the Worker and the API
+
+- Player limit on the endless link (`MAX_SEATS`, 100) with a "This listening room is full" card; "42 of 100" on the channel page and in Admin → Reports
+
+### Changed
+- Pieces are 10 s (was 6 s), signed addresses last 130 s
+- The Worker remembers the stream's files for 5 s and keeps playing if saving its position fails
+
 ## [0.28.0] — Endless link test (Late Night House)
 
 ### Added

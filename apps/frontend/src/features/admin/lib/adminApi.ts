@@ -442,6 +442,21 @@ export async function getVRChatPlays(start: string, end: string): Promise<VRChat
   return res.json();
 }
 
+export interface StreamPlayers {
+  channel_slug: string;
+  players_now: number;
+  peak_players: number;
+  listening_hours: number;
+  seats_taken: number;
+  capacity: number;
+}
+
+export async function getStreamPlayers(start: string, end: string): Promise<StreamPlayers[]> {
+  const res = await apiFetch(`/api/metrics/stream?start=${start}&end=${end}`);
+  if (!res.ok) throw new Error("Failed to load stream players");
+  return res.json();
+}
+
 export interface CalendarStatus {
   state: "not_configured" | "not_checked" | "connected" | "needs_two_factor" | "sign_in_failed" | "unavailable";
   found: number;

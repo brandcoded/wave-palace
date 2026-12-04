@@ -50,6 +50,12 @@ def get_optional_mux_service() -> MuxService | None:
 
 
 @lru_cache
+def get_stream_stats_service():
+    from app.services.stream_stats import StreamStatsService, build_stream_stats_repository
+    return StreamStatsService(build_stream_stats_repository(_settings()))
+
+
+@lru_cache
 def get_vrchat_play_service():
     from app.services.vrchat_plays import VRChatPlayService, build_vrchat_play_repository
     settings = _settings()

@@ -14,6 +14,12 @@ Setup, from this folder:
    token access to that bucket, so rebuilds update the pieces
 6. Delete the old public `hls-test/` folder in `wavepalace-media`
 
+7. Player counts: set one long random value as `STATS_KEY` in both places —
+   `npx wrangler@4 secret put STATS_KEY` and the API server's environment
+
+8. "Room full" card: `npx wrangler@4 r2 object put wavepalace-live/late-night-house/full.ts --file full.ts --content-type video/mp2t --remote`.
+   The limit is `MAX_SEATS` in `wrangler.toml`.
+
 Link: `wavepalace.live/late-night-house.m3u8`
 
 Not covered: the MP4 link and the track files are still public downloads.

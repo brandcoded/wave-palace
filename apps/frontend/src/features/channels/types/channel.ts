@@ -59,6 +59,8 @@ export interface Channel {
   // Public engagement metrics (populated by API at read time)
   follower_count?: number;
   listener_count?: number;
+  seats_taken?: number;
+  seat_capacity?: number;
   worlds_count?: number;
   trending?: boolean;
 }

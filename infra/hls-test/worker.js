@@ -3,8 +3,11 @@
 // refuses everything else. It deters bulk download; it cannot stop someone
 // recording what they are allowed to hear.
 
-export const WINDOW = 4;
-export const TOKEN_SECONDS = 60;
+export const WINDOW = 6; // pieces listed
+export const GRACE = 5; // pieces still served after leaving the list
+export const START_BACK = 30; // seconds of cushion players are asked to keep
+export const TOKEN_SECONDS = 130; // longer than WINDOW + GRACE pieces of 10 s
+export const REMEMBER = 5; // seconds the index and state are kept in memory
 
 export function parsePlaylist(text) {
   const segments = [];
@@ -19,19 +22,75 @@ export function parsePlaylist(text) {
   return segments;
 }
 
-// Sequence number of the piece playing now: whole loops played, plus the place in this one.
-export function currentSequence(segments, now) {
-  const total = segments.reduce((sum, s) => sum + s.duration, 0);
-  let offset = now % total;
+// Pieces played from time zero to time t, using each piece's real length, so a
+// short last piece takes only its own time. Everyone gets the same answer.
+export function position(durations, t) {
+  const total = durations.reduce((sum, d) => sum + d, 0);
+  let offset = t % total;
   let index = 0;
-  while (index < segments.length - 1 && offset >= segments[index].duration) offset -= segments[index++].duration;
-  return Math.floor(now / total) * segments.length + index;
+  while (index < durations.length - 1 && offset >= durations[index]) offset -= durations[index++];
+  return Math.floor(t / total) * durations.length + index;
 }
 
-// A piece may be fetched only while listed, plus one behind for a slow player.
-export function inWindow(segments, seq, now) {
-  const current = currentSequence(segments, now);
-  return seq <= current && seq >= current - WINDOW;
+// A "set" is one build's pieces: when it arrived (uploaded, seconds), the number
+// its first piece was given (base) and the player resets counted before it.
+export const sequenceAt = (set, t) => set.base + position(set.durations, t) - position(set.durations, set.uploaded);
+
+// Which piece of the loop a sequence number stands for, counted from time zero.
+const place = (set, seq) => seq - set.base + position(set.durations, set.uploaded);
+
+// A player resets its timing at the first piece of a set and at each loop restart.
+const isReset = (set, seq) => seq === set.base || (seq > set.base && place(set, seq) % set.durations.length === 0);
+
+export function resetsBefore(set, first) {
+  if (first <= set.base) return set.resets;
+  const count = set.durations.length;
+  return set.resets + 1 + Math.floor(place(set, first - 1) / count) - Math.floor(place(set, set.base) / count);
+}
+
+// The set after a rebuild carries on from the numbers the previous one reached.
+// It depends only on its inputs, so two requests working it out agree.
+export function nextSet(previous, durations, uploaded) {
+  // First ever set: number by 6 s slots, as the script did before it kept state.
+  if (!previous) return { uploaded, durations, base: Math.floor(uploaded / 6) + 1, resets: Math.floor(uploaded) };
+  const base = sequenceAt(previous, uploaded) + 1;
+  return { uploaded, durations, base, resets: resetsBefore(previous, base) };
+}
+
+// A piece may be fetched only while listed, or shortly after for a slow player.
+export function inWindow(set, seq, now) {
+  const current = sequenceAt(set, now);
+  return seq <= current && seq > current - WINDOW - GRACE;
+}
+
+async function currentSet(env, segments, uploaded) {
+  const key = `${env.CHANNEL}/state.json`;
+  const stored = await env.LIVE.get(key);
+  const previous = stored ? JSON.parse(await stored.text()) : null;
+  if (previous && previous.uploaded === uploaded) return previous;
+  const set = nextSet(previous, segments.map((s) => s.duration), uploaded);
+  try {
+    await env.LIVE.put(key, JSON.stringify(set));
+  } catch (error) {
+    // Keep playing: the next read works out the same set and saves it again.
+    console.error("Could not save state", error);
+  }
+  return set;
+}
+
+// Spares two storage reads on most requests.
+const memory = new WeakMap();
+
+async function currentBuild(env) {
+  const now = Date.now() / 1000;
+  const kept = memory.get(env.LIVE);
+  if (kept && now - kept.at < REMEMBER) return kept;
+  const index = await env.LIVE.get(`${env.CHANNEL}/index.m3u8`);
+  const segments = index ? parsePlaylist(await index.text()) : [];
+  if (!segments.length) return null;
+  const build = { at: now, segments, set: await currentSet(env, segments, index.uploaded.getTime() / 1000) };
+  memory.set(env.LIVE, build);
+  return build;
 }
 
 export async function sign(key, seq, expires) {
@@ -41,59 +100,136 @@ export async function sign(key, seq, expires) {
   return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
 }
 
-export async function livePlaylist(segments, key, now) {
-  const count = segments.length;
-  const current = currentSequence(segments, now);
+export async function livePlaylist(segments, set, key, now) {
+  const current = sequenceAt(set, now);
   const first = Math.max(0, current - WINDOW + 1);
   const expires = Math.floor(now) + TOKEN_SECONDS;
   const lines = [
     "#EXTM3U",
     "#EXT-X-VERSION:3",
-    `#EXT-X-TARGETDURATION:${Math.ceil(Math.max(...segments.map((s) => s.duration)))}`,
+    `#EXT-X-START:TIME-OFFSET=-${START_BACK}`,
+    `#EXT-X-TARGETDURATION:${Math.ceil(Math.max(...set.durations))}`,
     `#EXT-X-MEDIA-SEQUENCE:${first}`,
-    `#EXT-X-DISCONTINUITY-SEQUENCE:${Math.ceil(first / count)}`,
+    `#EXT-X-DISCONTINUITY-SEQUENCE:${resetsBefore(set, first)}`,
   ];
   for (let seq = first; seq <= current; seq++) {
-    if (seq % count === 0) lines.push("#EXT-X-DISCONTINUITY"); // the loop restarts here
+    if (isReset(set, seq)) lines.push("#EXT-X-DISCONTINUITY");
     const token = await sign(key, seq, expires);
-    lines.push(`#EXTINF:${segments[seq % count].duration.toFixed(3)},`, `s/${seq}.ts?e=${expires}&t=${token}`);
+    lines.push(`#EXTINF:${segments[place(set, seq) % segments.length].duration.toFixed(3)},`, `s/${seq}.ts?e=${expires}&t=${token}`);
   }
   return lines.join("\n") + "\n";
+}
+
+// Seats cap how many players can listen at once. One object per channel keeps
+// the list in memory; a seat frees after a minute without a refresh. If the
+// list is lost (restart, deploy), players already listening sit down again.
+export const SEAT_SECONDS = 60;
+
+export class Seats {
+  seen = new Map();
+
+  async fetch(request) {
+    const { id, max } = await request.json();
+    const now = Date.now() / 1000;
+    for (const [seat, at] of this.seen) if (now - at > SEAT_SECONDS) this.seen.delete(seat);
+    const ok = this.seen.has(id) || this.seen.size < max;
+    if (ok) this.seen.set(id, now);
+    return Response.json({ ok, taken: this.seen.size });
+  }
+}
+
+const capacity = (env) => (env.SEATS ? Number(env.MAX_SEATS) || 0 : 0); // 0: no limit
+let taken = 0; // as last told by the seat list
+
+async function takeSeat(env, id) {
+  try {
+    const list = env.SEATS.get(env.SEATS.idFromName(env.CHANNEL));
+    const answer = await (await list.fetch("https://seats/", { method: "POST", body: JSON.stringify({ id, max: capacity(env) }) })).json();
+    taken = answer.taken;
+    return answer.ok;
+  } catch (error) {
+    console.error("Seat list unavailable", error);
+    return true; // never silence the room over a count
+  }
+}
+
+// What a player gets when every seat is taken: a short card that ends.
+const fullPlaylist = "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:10\n#EXT-X-PLAYLIST-TYPE:VOD\n" +
+  "#EXTINF:10.000,\nfull.ts\n".concat("#EXT-X-DISCONTINUITY\n#EXTINF:10.000,\nfull.ts\n".repeat(2), "#EXT-X-ENDLIST\n");
+
+// The shared link hands each player its own address, which is its seat.
+async function seatLink(env) {
+  const id = crypto.randomUUID();
+  const token = await sign(env.TOKEN_KEY, `seat.${id}`, 0);
+  return `#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-STREAM-INF:BANDWIDTH=3000000\nlive.m3u8?seat=${id}&k=${token}\n`;
 }
 
 const noStore = { "cache-control": "no-store" };
 const refuse = (status, text) => new Response(text, { status, headers: noStore });
 
+// Audio sent since the last report. Every 20 s it goes to the app, which works
+// out how many players that is. A count must never stop the music.
+export const REPORT_SECONDS = 20;
+let sent = 0;
+let reported = 0;
+
+function tally(env, ctx, seconds, now) {
+  if (!env.STATS_URL || !env.STATS_KEY || !ctx) return;
+  sent += seconds;
+  if (now - reported < REPORT_SECONDS) return;
+  const body = JSON.stringify({ channel: env.CHANNEL, seconds: sent, seats_taken: taken, capacity: capacity(env) });
+  sent = 0;
+  reported = now;
+  ctx.waitUntil(
+    fetch(env.STATS_URL, { method: "POST", headers: { "content-type": "application/json", "x-stats-key": env.STATS_KEY }, body })
+      .catch((error) => console.error("Could not report", error)),
+  );
+}
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const piece = url.pathname.match(/^\/s\/(\d+)\.ts$/);
-    if (!piece && url.pathname !== `/${env.CHANNEL}.m3u8`) return refuse(404, "Not found");
+    const seated = url.pathname === "/live.m3u8";
+    const card = url.pathname === "/full.ts";
+    if (!piece && !seated && !card && url.pathname !== `/${env.CHANNEL}.m3u8`) return refuse(404, "Not found");
 
     // Generous: a household of headsets shares one address.
     const ip = request.headers.get("cf-connecting-ip") || "unknown";
     if (env.LIMIT && !(await env.LIMIT.limit({ key: ip })).success) return refuse(429, "Slow down");
     if (!env.TOKEN_KEY) return refuse(500, "TOKEN_KEY is not set");
 
-    const index = await env.LIVE.get(`${env.CHANNEL}/index.m3u8`);
-    const segments = index ? parsePlaylist(await index.text()) : [];
-    if (!segments.length) return refuse(502, "Pieces not uploaded yet");
+    const playlist = (text) => new Response(text, { headers: { ...noStore, "content-type": "application/vnd.apple.mpegurl" } });
+    if (card) {
+      const object = await env.LIVE.get(`${env.CHANNEL}/full.ts`);
+      return object ? new Response(object.body, { headers: { "content-type": "video/mp2t" } }) : refuse(404, "Not found");
+    }
+    if (!piece && capacity(env)) {
+      if (!seated) return playlist(await seatLink(env));
+      const id = url.searchParams.get("seat");
+      if (url.searchParams.get("k") !== (await sign(env.TOKEN_KEY, `seat.${id}`, 0))) return refuse(403, "Open the channel link");
+      if (!(await takeSeat(env, id))) return playlist(fullPlaylist);
+    } else if (seated) {
+      return refuse(404, "Not found");
+    }
+
+    const build = await currentBuild(env);
+    if (!build) return refuse(502, "Pieces not uploaded yet");
+    const { segments, set } = build;
     const now = Date.now() / 1000;
 
-    if (!piece) {
-      return new Response(await livePlaylist(segments, env.TOKEN_KEY, now), {
-        headers: { ...noStore, "content-type": "application/vnd.apple.mpegurl" },
-      });
-    }
+    if (!piece) return playlist(await livePlaylist(segments, set, env.TOKEN_KEY, now));
 
     const seq = Number(piece[1]);
     const expires = Number(url.searchParams.get("e"));
     if (!(expires >= now) || url.searchParams.get("t") !== (await sign(env.TOKEN_KEY, seq, expires))) {
       return refuse(403, "Expired or invalid");
     }
-    if (!inWindow(segments, seq, now)) return refuse(403, "Not playing now");
-    const object = await env.LIVE.get(`${env.CHANNEL}/${segments[seq % segments.length].name}`);
+    if (!inWindow(set, seq, now)) return refuse(403, "Not playing now");
+    const segment = segments[place(set, seq) % segments.length];
+    const object = await env.LIVE.get(`${env.CHANNEL}/${segment.name}`);
     if (!object) return refuse(404, "Not found");
+    tally(env, ctx, segment.duration, now);
     return new Response(object.body, { headers: { ...noStore, "content-type": "video/mp2t" } });
   },
 };

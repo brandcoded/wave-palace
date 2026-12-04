@@ -74,6 +74,8 @@ class Channel(BaseModel):
     # Public engagement metrics (populated at read time, not stored)
     follower_count: int = 0
     listener_count: int = 0
+    seats_taken: int = 0      # players on the endless link
+    seat_capacity: int = 0    # 0 = no limit known
     worlds_count: int = 0   # not populated: VRChat does not reveal which worlds play a link
     trending: bool = False  # TODO: Slice 8 — compute from play_count_7d_ago
 

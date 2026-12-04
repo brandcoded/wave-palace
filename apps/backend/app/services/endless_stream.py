@@ -1,6 +1,6 @@
 """Slice a finished channel video into the pieces behind its endless link.
 
-The video is encoded once with a clean cut point every 6 s, so slicing only
+The video is encoded once with a clean cut point every 10 s, so slicing only
 copies it: no second encode and no joins re-encoded in the audio.
 """
 
@@ -14,7 +14,7 @@ from pathlib import Path
 
 logger = logging.getLogger("wavepalace.endless")
 
-SECONDS = 6
+SECONDS = 10
 
 # Folder per channel in the PRIVATE live bucket (R2_LIVE_BUCKET_NAME).
 # Hand-listed while this is a one-channel test.
