@@ -171,10 +171,10 @@ def _drawtext_overlay(
             f":x=w-tw-{SAFE_X}:y=660:fontsize=18:fontcolor=white@0.90:{shadow}"
         )
 
-    # Top right: group events (the frame wordmark holds the top left).
+    # Top left, under the frame wordmark: group events on the same left edge as the titles.
     parts += _event_filters(
         event_lines, event_dir, 820, 22, 16,
-        bold, f"w-tw-{SAFE_X}", SAFE_Y + 6, "box=1:boxcolor=black@0.50:boxborderw=6",
+        bold, str(SAFE_X), SAFE_Y + 48, "box=1:boxcolor=black@0.50:boxborderw=6",
     )
 
     return ",".join(parts)
