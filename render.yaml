@@ -12,6 +12,8 @@ services:
         sync: false
       - key: MONGODB_DATABASE
         value: wavepalace
+      - key: VRCHAT_PLAY_COUNT_BASE_URL
+        value: https://api.wavepalace.live
       - key: FRONTEND_ORIGIN
         value: https://wavepalace.live
       - key: R2_ACCOUNT_ID
