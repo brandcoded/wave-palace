@@ -261,6 +261,32 @@ def _drawtext_split_screen(
 
 
 # ---------------------------------------------------------------------------
+# Branded frame
+# ---------------------------------------------------------------------------
+
+_FRAME_DIR = Path(__file__).resolve().parents[2] / "assets" / "overlay"
+
+
+def _with_frame(text_chain: str, is_split: bool, frame_dir: Path = _FRAME_DIR) -> str:
+    """Put the branded PNG under the drawtext chain.
+
+    Uses the movie source filter so every command builder gets it through its
+    existing overlay string. Split-screen already draws a wordmark, so it takes
+    the plain frame. A missing file leaves the video as before.
+    """
+    frame = frame_dir / ("frame.png" if is_split else "frame_wordmark.png")
+    if not frame.exists():
+        logger.info("Frame PNG not found at %s — skipping", frame)
+        return text_chain
+    path = str(frame).replace("\\", "/").replace("'", r"\'").replace(":", r"\:")
+    chain = (
+        f"null[base];movie=filename='{path}'[frm];"
+        "[base][frm]overlay=0:0,format=yuv420p"
+    )
+    return f"{chain},{text_chain}" if text_chain else chain
+
+
+# ---------------------------------------------------------------------------
 # Visualizer filter helpers (VRChat mux — audioMotion-style log-freq spectrum)
 # ---------------------------------------------------------------------------
 
@@ -774,6 +800,8 @@ class MuxService:
                 if is_split
                 else _drawtext_overlay(**common_kw)
             )
+
+            text_overlay = _with_frame(text_overlay, is_split)
 
             if cover_path.suffix.lower() in _VIDEO_EXTS:
                 seg_path = tmp_path / "seg.mp4"

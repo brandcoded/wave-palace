@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here.
 
+## [0.26.0] — Branded frame on VRChat videos
+
+### Added
+- Rebuilt VRChat videos get a thin violet/cyan edge glow and accent line; full-bleed videos also get a "Wave Palace" wordmark (split-screen already has one). Applies the next time a video is rebuilt
+
 ## [0.25.0] — Live and upcoming events
 
 ### Added
