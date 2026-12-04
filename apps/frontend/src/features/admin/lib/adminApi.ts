@@ -441,3 +441,14 @@ export async function getVRChatPlays(start: string, end: string): Promise<VRChat
   if (!res.ok) throw new Error("Failed to load VRChat plays");
   return res.json();
 }
+
+export interface CalendarStatus {
+  state: "not_configured" | "not_checked" | "connected" | "needs_two_factor" | "sign_in_failed" | "unavailable";
+  found: number;
+}
+
+export async function getCalendarStatus(slug: string): Promise<CalendarStatus> {
+  const res = await apiFetch(`/api/admin/channels/${slug}/calendar`);
+  if (!res.ok) throw new Error("Failed to check calendars");
+  return res.json();
+}

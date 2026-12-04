@@ -59,6 +59,12 @@ def get_vrchat_play_service():
 
 
 @lru_cache
+def get_vrchat_calendar():
+    from app.services.vrchat_calendar import VRChatCalendar
+    return VRChatCalendar.from_env()
+
+
+@lru_cache
 def get_submission_service() -> SubmissionService:
     settings = _settings()
     submission_repository = build_submission_repository(settings)

@@ -858,10 +858,11 @@ export default function ChannelEditPage() {
 
         <section className={tab === "vrchat" ? "flex flex-col gap-3" : "hidden"}>
           <h2 className="text-xs font-bold uppercase tracking-widest text-white/30">Group calendars</h2>
-          <CalendarSources
+          {tab === "vrchat" && <CalendarSources
+            slug={slug}
             value={form.calendarSources ?? []}
             onChange={(sources) => setField("calendarSources", sources)}
-          />
+          />}
         </section>
 
         {/* External Stream Passthrough */}

@@ -1141,3 +1141,5 @@ internal metric.
 - `PATCH /api/admin/channels/{slug}` accepts `calendarSources` `[{group_id, label, sponsored}]` (group links or IDs, max 50, order kept). Not in public responses.
 - `GET /api/vrchat/play/{slug}.mp4` — public. Counts, then 302 to the channel video.
 - `GET /api/metrics/vrchat?start&end` — staff. `[{channel_slug, channel_title, opens, connections}]`.
+- `GET /api/channels/{slug}/events` — public. `{live: [...], upcoming: [...]}` of `{title, starts_at, ends_at, group, sponsored}`.
+- `GET /api/admin/channels/{slug}/calendar` — staff. `{state, found}`.

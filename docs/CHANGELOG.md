@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here.
 
+## [0.25.0] — Live and upcoming events
+
+### Added
+- Channel pages list live and upcoming events from the channel's group calendars; sponsored calendars are labelled
+- `GET /api/channels/{slug}/events`, `GET /api/admin/channels/{slug}/calendar`
+- Uses `VRCHAT_USERNAME`, `VRCHAT_PASSWORD`, optional `VRCHAT_TOTP_SECRET`; cached 15 minutes
+
 ## [0.24.0] — VRChat play counting
 
 ### Added

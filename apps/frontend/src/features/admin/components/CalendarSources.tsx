@@ -1,18 +1,38 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { ArrowUp, Trash2 } from "lucide-react";
+import { getCalendarStatus, type CalendarStatus } from "@/features/admin/lib/adminApi";
 import type { CalendarSource } from "@/features/channels/types/channel";
+
+const STATE_TEXT: Record<CalendarStatus["state"], string> = {
+  connected: "Connected to VRChat.",
+  not_checked: "Not checked yet.",
+  not_configured: "Events are off: the VRChat sign-in is not set on the server.",
+  needs_two_factor:
+    "VRChat asked for a second sign-in step. Turn on authenticator-app 2FA and set VRCHAT_TOTP_SECRET on the server.",
+  sign_in_failed: "VRChat rejected the sign-in. Check the username and password on the server. Next try in an hour.",
+  unavailable: "VRChat could not be reached. Try again in a few minutes.",
+};
 
 const input =
   "rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white outline-none focus:border-white/30";
 
 export function CalendarSources({
+  slug,
   value,
   onChange,
 }: {
+  slug: string;
   value: CalendarSource[];
   onChange: (sources: CalendarSource[]) => void;
 }) {
+  const [status, setStatus] = useState<CalendarStatus | null>(null);
+
+  useEffect(() => {
+    getCalendarStatus(slug).then(setStatus).catch(() => setStatus(null));
+  }, [slug]);
+
   const update = (i: number, patch: Partial<CalendarSource>) =>
     onChange(value.map((s, j) => (j === i ? { ...s, ...patch } : s)));
 
@@ -25,9 +45,14 @@ export function CalendarSources({
   return (
     <div className="flex flex-col gap-2">
       <p className="text-xs text-white/40">
-        VRChat groups whose events this channel will cycle through, top first. Events are not shown
-        yet; that arrives with live events.
+        VRChat groups whose live and upcoming events appear on the channel page. Save to apply.
       </p>
+      {status && (
+        <p className="text-xs text-white/50">
+          {STATE_TEXT[status.state]}
+          {status.state === "connected" && ` ${status.found} live or upcoming events found.`}
+        </p>
+      )}
       {value.map((s, i) => (
         <div key={i} className="flex flex-wrap items-center gap-2">
           <input
