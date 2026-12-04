@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 
 from app.services import next_event
 
-START = datetime(2099, 12, 6, 3, 0, tzinfo=timezone.utc)  # 7:00 PM PT the day before
+START = datetime(2099, 12, 6, 3, 0, tzinfo=timezone.utc)  # 10:00 PM ET the day before
 
 
 def event(title="Party", hours=2, start=START):
@@ -14,7 +14,7 @@ def event(title="Party", hours=2, start=START):
 
 def test_skips_all_day_events_and_formats_pacific_time():
     line, starts = next_event.format_line([event("Loft", hours=23.98), event("Guest DJ˸ Ty ｜ Jig \U0001F389")])
-    assert line == "Next: Guest DJ: Ty | Jig  ·  Sat, Dec 5 · 7:00 PM PT"
+    assert line == "Next: Guest DJ: Ty | Jig  ·  Sat, Dec 5 · 10:00 PM ET"
     assert starts == START
     assert next_event.format_line([event(hours=24)]) == ("", None)
 
@@ -78,7 +78,7 @@ def test_line_reaches_ffmpeg_through_a_text_file(tmp_path):
 
     font = tmp_path / "DejaVuSans.ttf"
     font.write_bytes(b"")
-    line = "Next: Party, Part 2  ·  Sat, Dec 5 · 7:00 PM PT"
+    line = "Next: Party, Part 2  ·  Sat, Dec 5 · 10:00 PM ET"
     for draw in (mux_service._drawtext_overlay, mux_service._drawtext_split_screen):
         file = tmp_path / "next_event.txt"
         chain = draw("T", "H", "G", "M", str(font), event_line=line, event_file=str(file))

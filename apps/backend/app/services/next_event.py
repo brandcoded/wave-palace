@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 
 logger = logging.getLogger("wavepalace.next_event")
 
-ZONE = ZoneInfo("America/Los_Angeles")
+ZONE = ZoneInfo("America/New_York")
 # Events this long are standing "open all day" listings, not something to announce.
 ALL_DAY = timedelta(hours=12)
 CHECK_SECONDS = 3600
@@ -35,7 +35,7 @@ def format_line(upcoming: list[dict]) -> tuple[str, datetime | None]:
         if event["ends_at"] - event["starts_at"] >= ALL_DAY:
             continue
         when = event["starts_at"].astimezone(ZONE)
-        stamp = f"{when:%a, %b} {when.day} · {when.hour % 12 or 12}:{when:%M %p} PT"
+        stamp = f"{when:%a, %b} {when.day} · {when.hour % 12 or 12}:{when:%M %p} ET"
         return f"Next: {_clean(event['title'])}  ·  {stamp}", event["starts_at"]
     return "", None
 

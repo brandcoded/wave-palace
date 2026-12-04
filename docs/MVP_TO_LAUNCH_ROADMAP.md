@@ -131,4 +131,4 @@ Pick one slice → branch → build UI + API + data + tests → update `docs/` a
 
 ## Next group event on VRChat videos (v0.27.0) — ✅ COMPLETE
 
-VRChat videos show the next timed group event (Pacific time). The API checks hourly and rebuilds only when the line changes. Details in `docs/CHANGELOG.md`.
+VRChat videos show the next timed group event (Eastern time). The API checks hourly and rebuilds only when the line changes. Details in `docs/CHANGELOG.md`.
