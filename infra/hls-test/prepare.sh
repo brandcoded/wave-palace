@@ -3,8 +3,8 @@
 # Needs ffmpeg, Node, and `npx wrangler login` done once.
 set -eu
 SOURCE="https://stream.wavepalace.live/muxed/channel_late_night_house/late-night-house.mp4"
-BUCKET="wavepalace-media"
-PREFIX="hls-test/late-night-house/v1"
+BUCKET="wavepalace-live"  # private
+PREFIX="late-night-house"
 
 OUT="$(mktemp -d)"
 trap 'rm -rf "$OUT"' EXIT

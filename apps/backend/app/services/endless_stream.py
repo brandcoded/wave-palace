@@ -16,9 +16,9 @@ logger = logging.getLogger("wavepalace.endless")
 
 SECONDS = 6
 
-# R2 folder per channel; the Cloudflare script reads index.m3u8 from it.
+# Folder per channel in the PRIVATE live bucket (R2_LIVE_BUCKET_NAME).
 # Hand-listed while this is a one-channel test.
-FOLDERS = {"late-night-house": "hls-test/late-night-house/v1"}
+FOLDERS = {"late-night-house": "late-night-house"}
 
 
 def with_cut_points(cmd: list[str]) -> list[str]:
@@ -46,13 +46,13 @@ async def publish(video: Path, work: Path, folder: str, r2, run_ffmpeg) -> None:
     for piece in pieces:
         await asyncio.to_thread(
             r2.upload_file, piece, f"{folder}/{version}/{piece.name}", "video/mp2t",
-            "public, max-age=31536000, immutable",
+            "private, no-store",
         )
     index = re.sub(r"(?m)^(seg\d+\.ts)$", rf"{version}/\1", (out / "index.m3u8").read_text())
     # Last, so the index never lists a piece that is not there yet.
     await asyncio.to_thread(
         r2.upload_bytes, index.encode(), f"{folder}/index.m3u8",
-        "application/vnd.apple.mpegurl", "public, max-age=30",
+        "application/vnd.apple.mpegurl", "private, no-store",
     )
     logger.info("Endless link updated: %d pieces in %s/%s", len(pieces), folder, version)
     try:

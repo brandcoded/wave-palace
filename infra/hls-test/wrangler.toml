@@ -4,4 +4,15 @@ compatibility_date = "2026-01-01"
 workers_dev = true
 
 [vars]
-SEGMENTS_URL = "https://stream.wavepalace.live/hls-test/late-night-house/v1/"
+CHANNEL = "late-night-house"
+
+# Private bucket: no public access and no custom domain, ever.
+[[r2_buckets]]
+binding = "LIVE"
+bucket_name = "wavepalace-live"
+
+# Requests per address per minute. One player uses about 20.
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "1001"
+simple = { limit = 120, period = 60 }

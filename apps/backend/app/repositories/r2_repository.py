@@ -6,6 +6,7 @@ Only used by the mux service — not needed for read-only channel serving.
 
 from __future__ import annotations
 
+import copy
 import logging
 import re
 from pathlib import Path
@@ -35,6 +36,12 @@ class R2Repository:
             aws_secret_access_key=settings.r2_secret_access_key,
             region_name="auto",
         )
+
+    def for_bucket(self, bucket: str) -> "R2Repository":
+        """The same connection, pointed at another bucket."""
+        other = copy.copy(self)
+        other._bucket = bucket
+        return other
 
     def upload_file(
         self, local_path: Path, r2_key: str, content_type: str = "video/mp4",

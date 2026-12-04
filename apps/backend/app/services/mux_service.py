@@ -922,7 +922,7 @@ class MuxService:
                     )
                 )
 
-            folder = endless_stream.FOLDERS.get(slug)
+            folder = endless_stream.FOLDERS.get(slug) if settings.r2_live_bucket_name else None
             if folder:
                 cmd = endless_stream.with_cut_points(cmd)
 
@@ -935,7 +935,8 @@ class MuxService:
 
             if folder:
                 try:
-                    await endless_stream.publish(output_path, tmp_path, folder, self._r2, _run_ffmpeg)
+                    live = self._r2.for_bucket(settings.r2_live_bucket_name)
+                    await endless_stream.publish(output_path, tmp_path, folder, live, _run_ffmpeg)
                 except Exception:  # noqa: BLE001 - the normal video is already published
                     logger.exception("ENDLESS LINK FAILED for '%s'", slug)
 

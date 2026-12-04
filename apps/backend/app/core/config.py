@@ -21,6 +21,8 @@ class Settings:
     r2_access_key_id: Optional[str] = os.getenv("R2_ACCESS_KEY_ID") or None
     r2_secret_access_key: Optional[str] = os.getenv("R2_SECRET_ACCESS_KEY") or None
     r2_bucket_name: str = os.getenv("R2_BUCKET_NAME", "wavepalace-media")
+    # Private bucket for the live-only link. Empty: pieces are not published.
+    r2_live_bucket_name: str = os.getenv("R2_LIVE_BUCKET_NAME", "")
     r2_public_base_url: str = os.getenv("R2_PUBLIC_BASE_URL", "https://stream.wavepalace.live")
 
     # Admin dashboard auth — single-secret bootstrap + Slice 10 opaque sessions.

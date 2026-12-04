@@ -1,20 +1,19 @@
 # "Pretend live" test — Late Night House
 
-One-channel trial of an endless link without a streaming server. It does not
-touch the app or the current VR link.
+An endless link without a streaming server. Live-only: the pieces are in a
+private bucket, and the Worker serves just the few playing now under signed
+addresses that expire. This deters bulk download; it cannot stop recording.
 
-Run from this folder:
+Setup, from this folder:
 
-1. `npx wrangler@4 login`
-2. `./prepare.sh` — cuts the current video and uploads the pieces to R2
-3. `npx wrangler@4 deploy` — prints a `…workers.dev` address
-4. Play `<that address>/late-night-house.m3u8` in VRChat (AVPro player,
-   "Allow Untrusted URLs" on)
+1. `npx wrangler@4 r2 bucket create wavepalace-live` — leave public access off
+2. `npx wrangler@4 deploy`
+3. `openssl rand -hex 32 | npx wrangler@4 secret put TOKEN_KEY`
+4. `./prepare.sh` — first set of pieces
+5. On the API server set `R2_LIVE_BUCKET_NAME=wavepalace-live`, and give its R2
+   token access to that bucket, so rebuilds update the pieces
+6. Delete the old public `hls-test/` folder in `wavepalace-media`
 
-Check: it starts; two people see the same moment; it survives the restart at
-about 15 minutes; Quest works.
+Link: `wavepalace.live/late-night-house.m3u8`
 
-Rebuilding the channel video now replaces the pieces automatically
-(`app/services/endless_stream.py`); steps 2 and 3 are first-time setup only.
-
-Remove: `npx wrangler@4 delete`, then delete `hls-test/` in the R2 bucket.
+Not covered: the MP4 link and the track files are still public downloads.
