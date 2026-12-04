@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here.
 
+## [0.27.0] — Next group event on VRChat videos
+
+### Added
+- VRChat videos show "Next: <event> · Sat, Dec 5 · 7:00 PM PT" from the channel's group calendars; events of 12 hours or longer are skipped
+- The API checks hourly and rebuilds a published video only when that line changes (one rebuild at a time; no rebuild if the calendars can't be read). Needs an always-on server
+- A VRChat outage no longer clears the cached events
+
 ## [0.26.0] — Branded frame on VRChat videos
 
 ### Added

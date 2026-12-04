@@ -68,6 +68,15 @@ async def mux_channel(
     return {"slug": slug, "status": "accepted", "poll": f"/api/channels/{slug}/mux/status"}
 
 
+async def rebuild_now(slug: str, service: MuxService) -> bool:
+    """Run one rebuild and wait for it; False if skipped or failed."""
+    tasks = BackgroundTasks()
+    if _JOB["running"] or not start_channel_mux(slug, tasks, service):
+        return False
+    await tasks()
+    return _CHANNEL_JOBS[slug]["state"] == "done"
+
+
 async def _run_mux_channel(slug: str, service: MuxService) -> None:
     try:
         url = await service.mux_channel(slug)

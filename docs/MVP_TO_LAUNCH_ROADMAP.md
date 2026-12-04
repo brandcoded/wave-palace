@@ -128,3 +128,7 @@ Full detail in `FEATURE_SLICES.md` under "Production streaming architecture."
 
 Pick one slice → branch → build UI + API + data + tests → update `docs/` and
 `CHANGELOG.md` → review against `AGENTS.md` → merge → deploy → smoke test.
+
+## Next group event on VRChat videos (v0.27.0) — ✅ COMPLETE
+
+VRChat videos show the next timed group event (Pacific time). The API checks hourly and rebuilds only when the line changes. Details in `docs/CHANGELOG.md`.

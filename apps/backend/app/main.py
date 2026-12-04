@@ -1,6 +1,9 @@
 """WavePalace FastAPI application entrypoint."""
 
+import asyncio
 import logging
+from contextlib import asynccontextmanager
+from functools import partial
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -17,13 +20,30 @@ from app.api.routes import me as me_routes
 from app.api.routes import admin_notifications
 from app.api.routes import metrics
 from app.api.routes import vrchat
+from app.api.dependencies import get_channel_repository, get_optional_mux_service, get_vrchat_calendar
 from app.core.config import get_settings
+from app.services import next_event
 
 logging.basicConfig(level=logging.INFO)
 
 settings = get_settings()
 
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    """Hourly: keep the next-event line on VRChat videos current."""
+    task = None
+    service, calendar = get_optional_mux_service(), get_vrchat_calendar()
+    if service and calendar.configured:
+        task = asyncio.create_task(next_event.run_forever(
+            get_channel_repository(), calendar, partial(mux.rebuild_now, service=service)
+        ))
+    yield
+    if task:
+        task.cancel()
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="WavePalace API",
     version="0.1.0",
     description="Visual music player channels for the web and VRChat.",

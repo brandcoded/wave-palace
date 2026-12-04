@@ -417,3 +417,7 @@ Full deploy steps: `docs/DEPLOYMENT.md`.
 | `docs/VPS_PROVISIONING.md` | Hetzner CPX32 FSN1 VPS setup — AzuraCast + SRS + FFmpeg, smoke test checklist |
 | `docs/CHANGELOG.md` | Version history with rationale |
 | `docs/LICENSING_NOTES.md` | Media rights and seed data notes |
+
+## Next group event on VRChat videos (v0.27.0) — ✅ COMPLETE
+
+VRChat videos show the next timed group event (Pacific time). The API checks hourly and rebuilds only when the line changes. Details in `docs/CHANGELOG.md`.

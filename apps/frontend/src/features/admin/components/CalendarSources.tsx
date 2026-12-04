@@ -45,7 +45,8 @@ export function CalendarSources({
   return (
     <div className="flex flex-col gap-2">
       <p className="text-xs text-white/40">
-        VRChat groups whose live and upcoming events appear on the channel page. Save to apply.
+        VRChat groups whose live and upcoming events appear on the channel page. The next timed event also appears
+        on the VRChat video, which updates itself within an hour. Save to apply.
       </p>
       {status && (
         <p className="text-xs text-white/50">

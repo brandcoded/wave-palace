@@ -27,6 +27,7 @@ from app.core.config import get_settings
 from app.repositories.channel_repository import ChannelRepository
 from app.repositories.r2_repository import R2Repository
 from app.schemas.sponsor import Sponsor, sponsor_is_live
+from app.services.next_event import current_line, stored_line
 
 logger = logging.getLogger("wavepalace.mux")
 
@@ -93,6 +94,8 @@ def _drawtext_overlay(
     track_times: list[tuple[float, float, str, str]] = (),
     sponsor_text: str = "",
     track_codes: list[tuple[float, float, str]] = (),
+    event_line: str = "",
+    event_file: str = "",
 ) -> str:
     """Return a comma-joined FFmpeg filter chain that burns channel info and
     per-track now-playing text into the bottom portion of a 1280×720 frame.
@@ -168,6 +171,15 @@ def _drawtext_overlay(
             f":x=w-tw-{SAFE_X}:y=660:fontsize=22:fontcolor=white@0.85:{shadow}"
         )
 
+    # Top right: next group event (the frame wordmark holds the top left).
+    if event_line and event_file:
+        e, size = _fit(event_line, 820, 22, 16)
+        Path(event_file).write_text(e, encoding="utf-8")  # a file needs no escaping
+        parts.append(
+            f"drawtext=fontfile={bold}:textfile={event_file}:expansion=none:x=w-tw-{SAFE_X}:y={SAFE_Y + 8}"
+            f":fontsize={size}:fontcolor=white:box=1:boxcolor=black@0.50:boxborderw=8"
+        )
+
     return ",".join(parts)
 
 
@@ -180,6 +192,8 @@ def _drawtext_split_screen(
     track_times: list[tuple[float, float, str, str]] = (),
     sponsor_text: str = "",
     track_codes: list[tuple[float, float, str]] = (),
+    event_line: str = "",
+    event_file: str = "",
 ) -> str:
     """Drawtext + drawbox filter chain for the split-screen layout (1280×720).
 
@@ -281,6 +295,15 @@ def _drawtext_split_screen(
             f"drawtext=fontfile={bold}:text={label}"
             f":enable='between(t,{start:.3f},{end:.3f})'"
             f":x={RR}-tw:y=648:fontsize=14:fontcolor=white@0.80:{shadow}"
+        )
+
+    # Right: next group event, between the visualizer and the bottom tags.
+    if event_line and event_file:
+        e, size = _fit(event_line, RR - RX, 18, 13)
+        Path(event_file).write_text(e, encoding="utf-8")  # a file needs no escaping
+        parts.append(
+            f"drawtext=fontfile={bold}:textfile={event_file}:expansion=none:x={RX}:y=600"
+            f":fontsize={size}:fontcolor=#38e8ff:{shadow}"
         )
 
     return ",".join(parts)
@@ -702,10 +725,12 @@ class MuxService:
         repository: ChannelRepository,
         r2: R2Repository,
         code_service=None,
+        calendar=None,
     ) -> None:
         self._repository = repository
         self._r2 = r2
         self._code_service = code_service
+        self._calendar = calendar
 
     async def mux_channel(self, slug: str) -> str:
         """Mux cover + audio for *slug* and return the public MP4 URL."""
@@ -811,6 +836,9 @@ class MuxService:
             viz_style: str = channel.get("visualizer_style") or "none"
             viz_theme: str = channel.get("visualizer_theme") or "violet"
 
+            current = await current_line(self._calendar, channel)
+            event_line, event_starts = current if current is not None else stored_line(channel)
+
             common_kw = dict(
                 title=_join(channel.get("title", "")),
                 host_name=_join(channel.get("hostName", "")),
@@ -820,6 +848,8 @@ class MuxService:
                 track_times=track_times,
                 sponsor_text=_sponsor_text,
                 track_codes=track_codes,
+                event_line=event_line,
+                event_file=str(tmp_path / "next_event.txt"),
             )
             text_overlay = (
                 _drawtext_split_screen(**common_kw)
@@ -874,6 +904,8 @@ class MuxService:
         await self._repository.update(slug, {
             "vrchatPlaybackUrl": public_url,
             "muxOutdated": False,
+            "muxEventLine": event_line,
+            "muxEventStartsAt": event_starts.isoformat() if event_starts else None,
             "muxLastAt": datetime.now(timezone.utc).isoformat(),
         })
         logger.info("Mux complete for '%s': %s", slug, public_url)

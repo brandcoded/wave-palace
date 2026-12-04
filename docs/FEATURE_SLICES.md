@@ -1423,3 +1423,7 @@ Deliver timely, non-spammy notifications to followers when channel content chang
 - [x] New-track hook fires only for actually-new track URLs (not playlist re-saves)
 - [x] `/follows` page: preference toggles save immediately; unsubscribe deep link removes follow + shows banner
 - [x] 17 backend tests; TS clean; no regressions (321 total)
+
+## Next group event on VRChat videos (v0.27.0) — ✅ COMPLETE
+
+VRChat videos show the next timed group event (Pacific time). The API checks hourly and rebuilds only when the line changes. Details in `docs/CHANGELOG.md`.

@@ -93,7 +93,10 @@ class VRChatCalendar:
             self._tasks.add(task)
             task.add_done_callback(self._tasks.discard)
 
-    def events(self, sources: list[dict], now: datetime | None = None) -> dict:
+    def has_data(self, group_ids: list[str]) -> bool:
+        return all(g in self._groups for g in group_ids)
+
+    def events(self, sources: list[dict], now: datetime | None = None, limit: int | None = MAX_UPCOMING) -> dict:
         """Cached events as {live, upcoming}; ties keep the channel's source order."""
         now = now or datetime.now(timezone.utc)
         live: list[dict] = []
@@ -105,7 +108,7 @@ class VRChatCalendar:
                 item = {**event, "group": source.get("label") or "", "sponsored": bool(source.get("sponsored"))}
                 (live if event["starts_at"] <= now else upcoming).append(item)
         order = lambda e: e["starts_at"]
-        return {"live": sorted(live, key=order), "upcoming": sorted(upcoming, key=order)[:MAX_UPCOMING]}
+        return {"live": sorted(live, key=order), "upcoming": sorted(upcoming, key=order)[:limit]}
 
     async def refresh(self, group_ids: list[str]) -> None:
         if not self.configured:
@@ -122,6 +125,8 @@ class VRChatCalendar:
                     if res.status_code == 429:
                         self._retry_after = time.time() + CACHE_SECONDS
                         return
+                    if res.status_code not in (200, 403, 404):
+                        continue  # a VRChat outage must not read as "no events"
                     body = res.json() if res.status_code == 200 else {}
                     rows = body.get("results") if isinstance(body, dict) else body
                     events = []

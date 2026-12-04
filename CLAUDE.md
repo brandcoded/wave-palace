@@ -46,6 +46,7 @@ Full status: `docs/STATUS.md` (canonical) — this file carries a compact copy.
 | Polish | Simpler admin (grouped menu, tabbed editor), auto VRChat rebuild, mux sign-in check | ✅ COMPLETE |
 | Calendar | Live + upcoming group events on channel pages (v0.25.0) | ✅ COMPLETE |
 | Polish | Branded frame on VRChat videos (v0.26.0) | ✅ COMPLETE |
+| Calendar | Next group event on VRChat videos, rebuilt automatically (v0.27.0) | ✅ COMPLETE |
 | Legal | DMCA Takedown Form (`/legal/takedown` + admin queue) | ✅ COMPLETE |
 
 **Always update this table and `docs/STATUS.md` when a slice ships.**
