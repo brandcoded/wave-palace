@@ -1,7 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getOptions, updateOptions } from "@/features/admin/lib/adminApi";
+import {
+  getDefaultCover,
+  getOptions,
+  setDefaultCover,
+  updateOptions,
+  uploadImage,
+} from "@/features/admin/lib/adminApi";
 import type { SubmissionOptions } from "@/features/admin/types/admin";
 import { X, Plus, Loader2 } from "lucide-react";
 
@@ -92,6 +98,61 @@ function OptionList({
   );
 }
 
+function DefaultCover() {
+  const [url, setUrl] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    getDefaultCover().then(setUrl).catch(() => {});
+  }, []);
+
+  async function save(next: () => Promise<string>) {
+    setBusy(true);
+    setError("");
+    try {
+      const value = await next();
+      await setDefaultCover(value);
+      setUrl(value);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mb-5 flex flex-col gap-3 rounded-xl border border-white/10 bg-white/5 p-5">
+      <h2 className="text-sm font-semibold text-white">Default cover image</h2>
+      <p className="text-xs text-white/40">Shown on any channel that has no cover of its own.</p>
+      {url && <img src={url} alt="Default cover" className="h-24 w-40 rounded-lg object-cover ring-1 ring-white/10" />}
+      <div className="flex flex-wrap items-center gap-3">
+        <label className="flex w-fit cursor-pointer items-center gap-2 rounded-lg bg-white/10 px-4 py-1.5 text-sm font-medium text-white transition hover:bg-white/20">
+          {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+          {url ? "Replace image" : "Upload image"}
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="sr-only"
+            disabled={busy}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (file) save(async () => (await uploadImage(file)).url);
+            }}
+          />
+        </label>
+        {url && (
+          <button onClick={() => save(async () => "")} disabled={busy} className="text-xs text-white/40 hover:text-red-400">
+            Remove
+          </button>
+        )}
+        {error && <span className="text-xs text-red-400">{error}</span>}
+      </div>
+    </div>
+  );
+}
+
 export default function OptionsPage() {
   const [opts, setOpts] = useState<SubmissionOptions | null>(null);
 
@@ -104,6 +165,7 @@ export default function OptionsPage() {
   return (
     <div>
       <h1 className="sr-only">Submission Options</h1>
+      <DefaultCover />
       <div className="grid gap-5 sm:grid-cols-2">
         {FIELDS.map((f) => (
           <OptionList key={f} field={f} options={opts[f]} />

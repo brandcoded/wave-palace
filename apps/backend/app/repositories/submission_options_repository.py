@@ -23,6 +23,14 @@ class SubmissionOptionsRepository(ABC):
     async def upsert(self, field: str, options: list[str]) -> None:
         """Create or replace one option list."""
 
+    @abstractmethod
+    async def get_default_cover(self) -> str:
+        """Site-wide cover image URL, or "" when none is set."""
+
+    @abstractmethod
+    async def set_default_cover(self, url: str) -> None:
+        """Set (or clear, with "") the site-wide cover image."""
+
 
 class SeedSubmissionOptionsRepository(SubmissionOptionsRepository):
     def __init__(self, options: dict[str, list[str]] | None = None) -> None:
@@ -30,6 +38,13 @@ class SeedSubmissionOptionsRepository(SubmissionOptionsRepository):
             key: list(value)
             for key, value in (options or SEED_SUBMISSION_OPTIONS).items()
         }
+        self._default_cover = ""
+
+    async def get_default_cover(self) -> str:
+        return self._default_cover
+
+    async def set_default_cover(self, url: str) -> None:
+        self._default_cover = url
 
     async def get_all(self) -> dict[str, list[str]]:
         return {field: list(self._options[field]) for field in OPTION_FIELDS}
@@ -46,6 +61,17 @@ class MongoSubmissionOptionsRepository(SubmissionOptionsRepository):
 
         self._client = AsyncMongoClient(uri)
         self._collection = self._client[database]["submission_options"]
+
+    async def get_default_cover(self) -> str:
+        doc = await self._collection.find_one({"field": "default_cover"})
+        return str((doc or {}).get("url") or "")
+
+    async def set_default_cover(self, url: str) -> None:
+        await self._collection.update_one(
+            {"field": "default_cover"},
+            {"$set": {"field": "default_cover", "url": url, "updated_at": datetime.utcnow()}},
+            upsert=True,
+        )
 
     async def get_all(self) -> dict[str, list[str]]:
         docs = [doc async for doc in self._collection.find({}, {"_id": 0})]

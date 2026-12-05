@@ -42,8 +42,25 @@ def active_listener_count(slug: str) -> int:
 
 
 class ChannelService:
-    def __init__(self, repository: ChannelRepository) -> None:
+    def __init__(self, repository: ChannelRepository, options_repository=None) -> None:
         self._repository = repository
+        self._options = options_repository
+
+    async def default_cover(self) -> str:
+        """Site-wide cover used by channels without their own."""
+        if self._options is None:
+            return ""
+        try:
+            return await self._options.get_default_cover()
+        except Exception:  # a missing default must never take the list down
+            logger.exception("Could not read the default cover.")
+            return ""
+
+    @staticmethod
+    def _covered(doc: dict, default_cover: str) -> dict:
+        if doc.get("coverImageUrl") or not default_cover:
+            return doc
+        return {**doc, "coverImageUrl": default_cover}
 
     # ------------------------------------------------------------------
     # Public read
@@ -90,6 +107,7 @@ class ChannelService:
     ) -> list[Channel]:
         channels = await self._repository.list_channels()
         result: list[Channel] = []
+        default_cover = await self.default_cover()
         for c in channels:
             if not c.get("isPublished"):
                 continue
@@ -104,7 +122,7 @@ class ChannelService:
             if not self._matches(c, "theme", theme):
                 continue
             try:
-                result.append(self.to_public(c))
+                result.append(self.to_public(self._covered(c, default_cover)))
             except ValidationError as exc:
                 # One bad channel must not take the whole list down.
                 logger.warning("Channel %s left out of the list: %s", c.get("slug"), exc)
@@ -114,7 +132,7 @@ class ChannelService:
         channel = await self._repository.get_by_slug(slug)
         if not channel or not channel.get("isPublished") or not self._is_valid(channel):
             return None
-        return self.to_public(channel)
+        return self.to_public(self._covered(channel, await self.default_cover()))
 
     # ------------------------------------------------------------------
     # Admin write

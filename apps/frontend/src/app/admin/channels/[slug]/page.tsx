@@ -46,6 +46,7 @@ import type { AdminChannel, Sponsor, URLCheckResult, SubmissionOptions } from "@
 import type { TrackItem } from "@/features/channels/types/channel";
 import { GripVertical, Trash2, Plus, Loader2, CheckCircle, AlertTriangle, XCircle, AlertCircle } from "lucide-react";
 import Link from "next/link";
+import { CoverPicker } from "@/features/admin/components/CoverPicker";
 import { CalendarSources } from "@/features/admin/components/CalendarSources";
 
 const EDITOR_TABS = [
@@ -775,23 +776,12 @@ export default function ChannelEditPage() {
         {/* Cover image */}
         <section className={tab === "content" ? "flex flex-col gap-3" : "hidden"}>
           <h2 className="text-xs font-bold uppercase tracking-widest text-white/30">Cover image</h2>
-          {form.coverImageUrl && (
-            <img
-              src={form.coverImageUrl as string}
-              alt="Cover"
-              className="h-24 w-40 rounded-lg object-cover ring-1 ring-white/10"
-            />
-          )}
-          <Field label="Cover image URL" name="coverImageUrl" form={form} setField={setField} />
-          <UploadButton
-            label="Upload image"
-            accept="image/jpeg,image/png,image/webp"
-            onUpload={async (file) => {
-              const { url } = await uploadImage(file);
-              setField("coverImageUrl", url);
-              return url;
-            }}
+          <CoverPicker
+            value={(form.coverImageUrl as string) ?? ""}
+            videoUrl={(form.visualLoopUrl as string) ?? ""}
+            onChange={(url) => setField("coverImageUrl", url)}
           />
+          <p className="text-xs text-white/40">Press Save to keep a new cover.</p>
         </section>
 
         {/* Visual loop */}

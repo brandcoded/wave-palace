@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
+import asyncio
 import io
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile
 from PIL import Image
+from pydantic import BaseModel, Field
 
 from app.api.dependencies import get_r2_repository
 from app.core.auth import get_current_admin
+from app.core.config import Settings, get_settings
 from app.repositories.r2_repository import R2Repository
 
 router = APIRouter(prefix="/api/admin/upload", tags=["admin-uploads"])
@@ -99,6 +102,47 @@ async def upload_image(
     processed = _process_image(data)
     r2_key = f"media/images/{uuid.uuid4()}.webp"
     url = r2.upload_bytes(processed, r2_key, "image/webp")
+    return {"url": url}
+
+
+class VideoFrameRequest(BaseModel):
+    videoUrl: str
+    seconds: float = Field(0, ge=0, le=3600)
+
+
+async def _grab_frame(video_url: str, seconds: float) -> bytes:
+    """One PNG frame from a video, or b"" if it could not be read."""
+    proc = await asyncio.create_subprocess_exec(
+        "ffmpeg", "-v", "error", "-protocol_whitelist", "https,tls,tcp",
+        "-ss", f"{seconds:.3f}", "-i", video_url,
+        "-frames:v", "1", "-threads", "1", "-f", "image2pipe", "-vcodec", "png", "-",
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.DEVNULL,
+    )
+    try:
+        out, _ = await asyncio.wait_for(proc.communicate(), timeout=60)
+    except asyncio.TimeoutError:
+        proc.kill()
+        await proc.wait()
+        return b""
+    return out if proc.returncode == 0 else b""
+
+
+@router.post("/video-frame")
+async def cover_from_video(
+    body: VideoFrameRequest,
+    _: dict = Depends(get_current_admin),
+    r2: R2Repository = Depends(get_r2_repository),
+    settings: Settings = Depends(get_settings),
+) -> dict:
+    """Save one frame of an uploaded looping video as an image."""
+    base = settings.r2_public_base_url.rstrip("/")
+    if not base or not body.videoUrl.startswith(f"{base}/"):
+        raise HTTPException(status_code=422, detail="Upload the video here first, then pick a frame.")
+    frame = await _grab_frame(body.videoUrl, body.seconds)
+    if not frame:
+        raise HTTPException(status_code=422, detail="Could not read a picture at that point in the video.")
+    url = r2.upload_bytes(_process_image(frame), f"media/images/{uuid.uuid4()}.webp", "image/webp")
     return {"url": url}
 
 

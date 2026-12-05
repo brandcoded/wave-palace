@@ -87,7 +87,6 @@ export default function NewChannelPage() {
     energy: string[];
     theme: string[];
     hostName: string;
-    coverImageUrl: string;
   }>({
     title: "",
     description: "",
@@ -96,7 +95,6 @@ export default function NewChannelPage() {
     energy: [],
     theme: [],
     hostName: "",
-    coverImageUrl: "",
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -136,7 +134,6 @@ export default function NewChannelPage() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Title" name="title" form={form} setField={setField} required />
           <Field label="Host name" name="hostName" form={form} setField={setField} />
-          <Field label="Cover image URL" name="coverImageUrl" form={form} setField={setField} />
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <MultiSelectChips

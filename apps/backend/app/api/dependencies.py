@@ -30,15 +30,21 @@ def get_channel_repository() -> ChannelRepository:
 
 
 @lru_cache
+def get_options_repository():
+    """Shared so a default cover set in admin is seen everywhere (seed mode too)."""
+    return build_submission_options_repository(_settings())
+
+
+@lru_cache
 def get_channel_service() -> ChannelService:
-    return ChannelService(get_channel_repository())
+    return ChannelService(get_channel_repository(), get_options_repository())
 
 
 @lru_cache
 def get_mux_service() -> MuxService:
     from app.repositories.r2_repository import R2Repository
 
-    return MuxService(get_channel_repository(), R2Repository(_settings()), get_code_service(), get_vrchat_calendar())
+    return MuxService(get_channel_repository(), R2Repository(_settings()), get_code_service(), get_vrchat_calendar(), get_options_repository())
 
 
 def get_optional_mux_service() -> MuxService | None:
@@ -74,7 +80,7 @@ def get_vrchat_calendar():
 def get_submission_service() -> SubmissionService:
     settings = _settings()
     submission_repository = build_submission_repository(settings)
-    options_repository = build_submission_options_repository(settings)
+    options_repository = get_options_repository()
     return SubmissionService(submission_repository, options_repository)
 
 
@@ -86,7 +92,7 @@ def get_artist_submission_service():
     settings = _settings()
     return ArtistSubmissionService(
         build_artist_submission_repository(settings),
-        build_submission_options_repository(settings),
+        get_options_repository(),
         get_channel_service(),
         settings.r2_public_base_url,
     )

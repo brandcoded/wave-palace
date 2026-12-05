@@ -484,3 +484,26 @@ export async function getCalendarStatus(slug: string): Promise<CalendarStatus> {
   if (!res.ok) throw new Error("Failed to check calendars");
   return res.json();
 }
+
+export async function getDefaultCover(): Promise<string> {
+  const res = await apiFetch("/api/admin/options/default-cover");
+  if (!res.ok) throw new Error("Failed to load the default cover");
+  return (await res.json()).url;
+}
+
+export async function setDefaultCover(url: string): Promise<void> {
+  const res = await apiFetch("/api/admin/options/default-cover", {
+    method: "PUT",
+    body: JSON.stringify({ url }),
+  });
+  if (!res.ok) throw new Error((await res.json().catch(() => null))?.detail ?? "Failed to save");
+}
+
+export async function coverFromVideo(videoUrl: string, seconds: number): Promise<{ url: string }> {
+  const res = await apiFetch("/api/admin/upload/video-frame", {
+    method: "POST",
+    body: JSON.stringify({ videoUrl, seconds }),
+  });
+  if (!res.ok) throw new Error((await res.json().catch(() => null))?.detail ?? "Could not use that frame");
+  return res.json();
+}

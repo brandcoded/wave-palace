@@ -154,25 +154,25 @@ class ChannelPatchRequest(BaseModel):
     calendarSources: list[dict] | None = None
 
 
-def _missing_to_publish(channel: dict) -> list[str]:
+def _missing_to_publish(channel: dict, default_cover: str = "") -> list[str]:
     """What a channel still needs before listeners may see it."""
     missing = []
-    if not channel.get("coverImageUrl"):
+    if not (channel.get("coverImageUrl") or default_cover):
         missing.append("a cover image")
     if not channel.get("playlist") and not channel.get("audioUrl"):
         missing.append("a song")
     return missing
 
 
-def _require_publishable(before: dict | None, after: dict) -> None:
+def _require_publishable(before: dict | None, after: dict, default_cover: str = "") -> None:
     """Block publishing, or emptying a live channel, without cover and song.
 
     A channel that is already live and already incomplete can still be edited.
     """
-    missing = _missing_to_publish(after)
+    missing = _missing_to_publish(after, default_cover)
     if not after.get("isPublished") or not missing:
         return
-    if before and before.get("isPublished") and set(missing) <= set(_missing_to_publish(before)):
+    if before and before.get("isPublished") and set(missing) <= set(_missing_to_publish(before, default_cover)):
         return
     raise HTTPException(status_code=422, detail=f"Add {' and '.join(missing)} before publishing.")
 
@@ -206,7 +206,7 @@ async def create_channel(
         "playCount": 0,
         **body.model_dump(exclude_none=False),
     }
-    _require_publishable(None, data)
+    _require_publishable(None, data, await service.default_cover())
     return await service.create(data)
 
 
@@ -257,7 +257,7 @@ async def update_channel(
     elif tracks and patch.get("audioUrl") == "":
         patch["audioUrl"] = before.get("audioUrl") or tracks[0].get("url", "")
     if before:
-        _require_publishable(before, {**before, **patch})
+        _require_publishable(before, {**before, **patch}, await service.default_cover())
     if _video_changed(before, patch):
         patch["muxOutdated"] = True
     old_playlist_urls: set[str] = {

@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- Cover images: upload one or pick a frame from the video loop on the channel page; a site-wide default under Settings → Options covers channels without one. The New Channel form no longer asks for a cover.
+
 ### Changed
 - Long videos are capped in size (and use 128k audio over an hour) so they fit the server's 2 GB temporary disk
 - Admin shows a VR video update as in progress (activity bar and time), also after a reload; pressing the button again follows the running update instead of showing "HTTP 409"

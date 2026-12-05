@@ -828,7 +828,9 @@ class MuxService:
         r2: R2Repository,
         code_service=None,
         calendar=None,
+        options_repository=None,
     ) -> None:
+        self._options = options_repository
         self._repository = repository
         self._r2 = r2
         self._code_service = code_service
@@ -841,7 +843,11 @@ class MuxService:
             raise ValueError(f"Channel not found: {slug}")
 
         channel_id = channel["id"]
-        cover_url = str(channel.get("visualLoopUrl") or channel["coverImageUrl"])
+        cover_url = str(channel.get("visualLoopUrl") or channel.get("coverImageUrl") or "")
+        if not cover_url and self._options is not None:
+            cover_url = await self._options.get_default_cover()
+        if not cover_url:
+            raise ValueError(f"Channel has no cover image or video loop: {slug}")
 
         # Build track list — support both new {url,title,artist} dicts and
         # legacy bare-string URLs (database backward-compat during migration).

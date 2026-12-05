@@ -1164,3 +1164,11 @@ Channel `listener_count` now adds endless-link players to web listeners.
 
 `POST /api/admin/channels` and `PATCH /api/admin/channels/{slug}` return 422 when a channel would be
 published without a cover image and a song, or a live channel would lose one. `coverImageUrl` may be `""`.
+
+## Cover images (admin)
+
+- `GET /api/admin/options/default-cover` → `{url}` ("" when unset)
+- `PUT /api/admin/options/default-cover` `{url}` — https only; cannot be cleared while a published channel uses it
+- `POST /api/admin/upload/video-frame` `{videoUrl, seconds}` → `{url}` — `videoUrl` must be on our media storage
+
+A default cover counts towards the "cover image" publishing rule.
