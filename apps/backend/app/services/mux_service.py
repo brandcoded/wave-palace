@@ -64,6 +64,10 @@ def _escape_drawtext(text: str) -> str:
     text = text.replace("'", "\\'")
     text = text.replace(":", "\\:")
     text = text.replace("%", "%%")
+    # Second level: the whole filter graph is parsed first, where these
+    # characters would otherwise end the filter ("Late Night, Warm").
+    for char in "\\'[],;":
+        text = text.replace(char, "\\" + char)
     return text
 
 
@@ -129,7 +133,7 @@ def _drawtext_overlay(
     title, title_size = _fit(title, full_width, 40, 28)
     t = _escape_drawtext(title)
     h = _escape_drawtext(_fit(f"Hosted by {host_name}", full_width, 26)[0])
-    gm = _escape_drawtext(_fit(f"{genre} · {mood}", 380, 22, 16)[0])
+    gm = _escape_drawtext(_fit(" · ".join(p for p in (genre, mood) if p), 380, 22, 16)[0])
 
     shadow = "shadowx=1:shadowy=1:shadowcolor=black@0.80"
 

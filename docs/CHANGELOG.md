@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here.
 
+## [0.29.1] — Channel list outage and publishing rules
+
+### Fixed
+- A channel with a blank cover image no longer breaks the public channel pages; a channel with other bad data is left out of the list
+- Commas and similar characters in channel text no longer break the VRChat video
+
+### Changed
+- New Channel has no Audio URL field and creates a draft; the first track fills `audioUrl`
+- Publishing needs a cover image and a song (`POST`/`PATCH /api/admin/channels` return 422 otherwise)
+
 ## [0.29.0] — Endless link players, 10-second pieces
 
 ### Added

@@ -88,8 +88,6 @@ export default function NewChannelPage() {
     theme: string[];
     hostName: string;
     coverImageUrl: string;
-    audioUrl: string;
-    isPublished: boolean;
   }>({
     title: "",
     description: "",
@@ -99,8 +97,6 @@ export default function NewChannelPage() {
     theme: [],
     hostName: "",
     coverImageUrl: "",
-    audioUrl: "",
-    isPublished: false,
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -141,7 +137,6 @@ export default function NewChannelPage() {
           <Field label="Title" name="title" form={form} setField={setField} required />
           <Field label="Host name" name="hostName" form={form} setField={setField} />
           <Field label="Cover image URL" name="coverImageUrl" form={form} setField={setField} />
-          <Field label="Audio URL" name="audioUrl" form={form} setField={setField} required />
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <MultiSelectChips
@@ -178,15 +173,10 @@ export default function NewChannelPage() {
             className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white outline-none focus:border-white/30 resize-none"
           />
         </div>
-        <label className="flex items-center gap-2 text-sm text-white/60">
-          <input
-            type="checkbox"
-            checked={form.isPublished}
-            onChange={(e) => setField("isPublished", e.target.checked)}
-            className="accent-cyan-400"
-          />
-          Publish immediately
-        </label>
+        <p className="text-xs text-white/40">
+          The channel starts as a draft. Add a cover image and at least one song on the next
+          screen, then publish.
+        </p>
         {error && <p className="text-xs text-red-400">{error}</p>}
         <button
           type="submit"

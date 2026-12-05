@@ -225,7 +225,8 @@ def test_escape_drawtext_handles_special_chars():
 def test_escape_drawtext_escapes_backslash_first():
     from app.services.mux_service import _escape_drawtext
 
-    assert _escape_drawtext("a\\b") == "a\\\\b"
+    # Escaped twice: once for the filter graph, once for drawtext.
+    assert _escape_drawtext("a\\b") == "a\\\\\\\\b"
 
 
 def test_drawtext_overlay_empty_when_font_missing():

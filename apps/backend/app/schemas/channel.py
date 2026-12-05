@@ -41,7 +41,7 @@ class Channel(BaseModel):
     energy: list[str] = Field(default_factory=list)
     theme: list[str] = Field(default_factory=list)
     hostName: str = Field(..., alias="hostName")
-    coverImageUrl: HttpUrl
+    coverImageUrl: HttpUrl | Literal[""] = ""  # optional in admin
     visualLoopUrl: str | None = None  # short looping MP4 used as mux visual; falls back to coverImageUrl
     audioUrl: HttpUrl
     playlist: list[TrackItem] = Field(default_factory=list)

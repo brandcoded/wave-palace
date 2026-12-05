@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+import logging
 import time
 from datetime import datetime, timezone
 
 from app.services.vrchat_plays import counted_link
 from app.repositories.channel_repository import ChannelRepository
+from pydantic import ValidationError
 from app.schemas.channel import Channel
 from app.schemas.sponsor import Sponsor, sponsor_is_live
+
+logger = logging.getLogger("wavepalace.channels")
 
 # In-memory TTL cache for play-count rate limiting: {slug:ip -> timestamp}
 _PLAY_CACHE: dict[str, float] = {}
@@ -99,7 +103,11 @@ class ChannelService:
                 continue
             if not self._matches(c, "theme", theme):
                 continue
-            result.append(self.to_public(c))
+            try:
+                result.append(self.to_public(c))
+            except ValidationError as exc:
+                # One bad channel must not take the whole list down.
+                logger.warning("Channel %s left out of the list: %s", c.get("slug"), exc)
         return result
 
     async def get_published_by_slug(self, slug: str) -> Channel | None:

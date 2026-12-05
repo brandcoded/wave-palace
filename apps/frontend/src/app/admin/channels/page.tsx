@@ -33,7 +33,13 @@ export default function AdminChannelsPage() {
   }, []);
 
   async function togglePublish(ch: AdminChannel) {
-    const updated = await updateChannel(ch.slug, { isPublished: !ch.isPublished });
+    let updated: Awaited<ReturnType<typeof updateChannel>>;
+    try {
+      updated = await updateChannel(ch.slug, { isPublished: !ch.isPublished });
+    } catch (e) {
+      window.alert(e instanceof Error ? e.message : "Failed to update channel");
+      return;
+    }
     setChannels((prev) => prev.map((c) => (c.slug === ch.slug ? { ...c, ...updated } : c)));
     setMuxStatus(
       updated.isPublished && updated.muxOutdated

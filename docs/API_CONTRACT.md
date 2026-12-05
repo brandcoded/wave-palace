@@ -1159,3 +1159,8 @@ Channels return `seats_taken` and `seat_capacity` (0 = no recent report).
 `players_now`, `peak_players` (5-minute blocks), `listening_hours`. Estimates.
 
 Channel `listener_count` now adds endless-link players to web listeners.
+
+## Publishing rules
+
+`POST /api/admin/channels` and `PATCH /api/admin/channels/{slug}` return 422 when a channel would be
+published without a cover image and a song, or a live channel would lose one. `coverImageUrl` may be `""`.
