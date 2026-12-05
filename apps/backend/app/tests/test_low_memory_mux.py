@@ -17,3 +17,11 @@ def test_video_command_copies_prepared_audio():
         assert cmd[cmd.index("-c:a") + 1] == "copy"
         assert "1:a" in cmd and "-b:a" not in cmd
         assert cmd[-1] == "o.mp4"
+
+
+def test_long_videos_are_capped_to_fit_the_disk():
+    cmd = ["ffmpeg", "-c:v", "libx264", "-maxrate", "2.5M", "-bufsize", "5M", "o.mp4"]
+    assert mux._fit_disk(cmd, 600) == cmd
+    long = mux._fit_disk(cmd, 8467)
+    assert long.count("-maxrate") == 1 and long[long.index("-maxrate") + 1] == "533k"
+    assert long[-1] == "o.mp4"

@@ -5,6 +5,8 @@ All notable changes to this project are documented here.
 ## [Unreleased]
 
 ### Changed
+- Long videos are capped in size (and use 128k audio over an hour) so they fit the server's 2 GB temporary disk
+- Admin shows a VR video update as in progress (activity bar and time), also after a reload; pressing the button again follows the running update instead of showing "HTTP 409"
 - Every channel gets an endless `.m3u8` link once its video is rebuilt (was Late Night House only); until then the MP4 link stays
 - VRChat videos join the audio in a separate step and use fewer threads, to need less memory on long mixes
 

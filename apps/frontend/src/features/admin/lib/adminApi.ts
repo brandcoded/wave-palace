@@ -179,27 +179,44 @@ export async function deleteChannel(slug: string): Promise<void> {
   if (!res.ok) throw new Error("Failed to delete channel");
 }
 
+/** When the running update for a channel started (ms), or null if none is running. */
+export async function runningMuxStart(slug: string): Promise<number | null> {
+  const res = await apiFetch(`/api/channels/${slug}/mux/status`);
+  if (!res.ok) return null;
+  const data = await res.json();
+  return data.state === "running" ? data.started_at * 1000 : null;
+}
+
+/** Wait for the channel's running video update to finish. */
+export async function followMux(slug: string): Promise<{ slug: string; vrchatPlaybackUrl: string }> {
+  let misses = 0;
+  // A mix of a few hours can take hours; the server stops FFmpeg after two.
+  for (let attempt = 0; attempt < 2000; attempt++) {
+    await new Promise((r) => setTimeout(r, 5000));
+    const st = await apiFetch(`/api/channels/${slug}/mux/status`).catch(() => null);
+    if (st?.status === 404) throw new Error("The server restarted and the update stopped. Please try again.");
+    if (!st?.ok) {
+      if (++misses < 12) continue; // ride out a busy minute
+      throw new Error("Can't reach the server. The update may still be running; reload to check.");
+    }
+    misses = 0;
+    const data = await st.json();
+    if (data.state === "done") return { slug, vrchatPlaybackUrl: data.url };
+    if (data.state === "error") throw new Error(data.error ?? "Update failed");
+  }
+  throw new Error("Still working. Reload this page to check again.");
+}
+
 export async function muxChannel(slug: string): Promise<{ slug: string; vrchatPlaybackUrl: string }> {
   const res = await apiFetch(`/api/channels/${slug}/mux`, { method: "POST" });
 
   // 200 = old sync backend (transitional compat during Render deploy window)
   if (res.status === 200) return res.json();
-  if (res.status !== 202) throw new Error(`Mux failed to start (HTTP ${res.status})`);
-
-  // Poll past the backend's 600s FFmpeg timeout (+ buffer) so a long mix that
-  // legitimately finishes in 6–10 min isn't falsely reported as failed.
-  for (let attempt = 0; attempt < 240; attempt++) {   // up to 12 minutes
-    await new Promise((r) => setTimeout(r, 3000));
-    const st = await apiFetch(`/api/channels/${slug}/mux/status`);
-    if (st.status === 404) throw new Error("Server restarted mid-mux — please try again.");
-    if (!st.ok) throw new Error("Lost connection to mux status — please try again.");
-    const data = await st.json();
-    if (data.state === "done") return { slug, vrchatPlaybackUrl: data.url };
-    if (data.state === "error") throw new Error(data.error ?? "Mux failed");
+  // 409: an update is already running, so follow that one.
+  if (res.status !== 202 && res.status !== 409) {
+    throw new Error(`The update couldn't start (HTTP ${res.status}).`);
   }
-  // The job keeps running on the server; the "VR outdated" badge clears once it
-  // finishes, so this is informational rather than a hard failure.
-  throw new Error("Still processing in the background — refresh in a few minutes; the badge clears when it's done.");
+  return followMux(slug);
 }
 
 export async function updateChannelSponsor(

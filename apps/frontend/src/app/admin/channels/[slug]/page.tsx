@@ -26,6 +26,8 @@ import {
   uploadVideo,
   uploadAudio,
   muxChannel,
+  followMux,
+  runningMuxStart,
   validateChannelUrls,
   updateChannelSponsor,
   getOptions,
@@ -540,27 +542,46 @@ export default function ChannelEditPage() {
     return `${m}:${sec.toString().padStart(2, "0")}`;
   }
 
-  async function handleMuxVideo() {
+  async function watchMux(run: () => Promise<unknown>, startedAt: number) {
     setMuxing(true);
     setMuxStatus("");
-    setMuxElapsed(0);
-    const interval = setInterval(() => setMuxElapsed((s) => s + 1), 1000);
-    muxIntervalRef.current = interval;
+    const tick = () => setMuxElapsed(Math.max(0, Math.floor((Date.now() - startedAt) / 1000)));
+    tick();
+    if (muxIntervalRef.current) clearInterval(muxIntervalRef.current);
+    muxIntervalRef.current = setInterval(tick, 1000);
     try {
-      await muxChannel(slug);
-      clearInterval(interval);
-      muxIntervalRef.current = null;
+      await run();
       setMuxStatus("Done — VRChat video updated.");
-      if (channel) setChannel({ ...channel, muxOutdated: false });
-      setTimeout(() => setMuxStatus(""), 4000);
+      const fresh = await fetchChannel(slug).catch(() => null);
+      if (fresh) setChannel(fresh);
     } catch (err) {
-      clearInterval(interval);
-      muxIntervalRef.current = null;
       setMuxStatus(err instanceof Error ? err.message : "Update failed — try again.");
     } finally {
+      if (muxIntervalRef.current) clearInterval(muxIntervalRef.current);
+      muxIntervalRef.current = null;
       setMuxing(false);
     }
   }
+
+  async function handleMuxVideo() {
+    // If one is already running, show its real age.
+    const startedAt = (await runningMuxStart(slug).catch(() => null)) ?? Date.now();
+    await watchMux(() => muxChannel(slug), startedAt);
+  }
+
+  // Pick up an update that is still running after a reload.
+  useEffect(() => {
+    let gone = false;
+    runningMuxStart(slug)
+      .then((startedAt) => {
+        if (!gone && startedAt) watchMux(() => followMux(slug), startedAt);
+      })
+      .catch(() => {});
+    return () => {
+      gone = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slug]);
 
   async function handleDelete() {
     await deleteChannel(slug);
@@ -647,14 +668,18 @@ export default function ChannelEditPage() {
         </p>
       )}
 
-      {channel.muxOutdated && (
+      {(channel.muxOutdated || muxing) && (
         <div className="mb-6 rounded-lg border border-amber-400/30 bg-amber-400/5 p-4">
           <div className="flex items-start gap-3">
             <AlertCircle className="h-5 w-5 shrink-0 text-amber-400 mt-0.5" />
             <div className="flex-1">
-              <p className="font-medium text-amber-100">VR video is out of date</p>
+              <p className="font-medium text-amber-100">
+                {muxing ? "Updating the VR video…" : "VR video is out of date"}
+              </p>
               <p className="mt-1 text-sm text-amber-100/70">
-                Channel info, tracks, or sponsor changed since the last video update.
+                {muxing
+                  ? "This is running on the server, so you can leave this page. Long mixes can take an hour or more."
+                  : "Channel info, tracks, or sponsor changed since the last video update."}
               </p>
               <button
                 onClick={handleMuxVideo}
@@ -662,8 +687,17 @@ export default function ChannelEditPage() {
                 className="mt-3 rounded-lg bg-amber-500/20 px-3 py-1.5 text-sm font-medium text-amber-300 transition hover:bg-amber-500/30 disabled:opacity-50 flex items-center gap-2"
               >
                 {muxing && <Loader2 className="h-4 w-4 animate-spin" />}
-                {muxing ? `Updating VR Video… ${formatElapsed(muxElapsed)}` : "Update VR Video"}
+                {muxing ? `In progress · ${formatElapsed(muxElapsed)}` : "Update VR Video"}
               </button>
+              {muxing && (
+                <div
+                  role="progressbar"
+                  aria-label="VR video update in progress"
+                  className="mt-3 h-1.5 overflow-hidden rounded-full bg-amber-500/10"
+                >
+                  <div className="h-full w-full animate-pulse rounded-full bg-amber-400/60" />
+                </div>
+              )}
               {muxStatus && (
                 <p className="mt-2 text-sm text-amber-100">{muxStatus}</p>
               )}
@@ -847,7 +881,7 @@ export default function ChannelEditPage() {
               className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm text-white/70 transition hover:bg-white/10 disabled:opacity-50"
             >
               {muxing && <Loader2 className="h-4 w-4 animate-spin" />}
-              {muxing ? `Re-muxing… ${formatElapsed(muxElapsed)}` : "Re-mux for VRChat"}
+              {muxing ? `In progress · ${formatElapsed(muxElapsed)}` : "Re-mux for VRChat"}
             </button>
             {!muxing && muxStatus && <span className="text-xs text-white/50">{muxStatus}</span>}
           </div>

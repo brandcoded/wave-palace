@@ -770,14 +770,14 @@ def _build_video_split_screen_cmd(
 # Low-memory build
 # ---------------------------------------------------------------------------
 
-def _audio_cmd(audios: list[Path], output: Path) -> list[str]:
+def _audio_cmd(audios: list[Path], output: Path, bitrate: str = "256k") -> list[str]:
     """Join and encode the playlist on its own, before the video."""
     cmd = ["ffmpeg", "-y"]
     for a in audios:
         cmd += ["-i", str(a)]
     return cmd + [
         "-filter_complex", _audio_concat_filter(len(audios), first_input=0),
-        "-map", "[aout]", "-c:a", "aac", "-b:a", "256k", str(output),
+        "-map", "[aout]", "-c:a", "aac", "-b:a", bitrate, str(output),
     ]
 
 
@@ -797,6 +797,24 @@ def _with_ready_audio(cmd: list[str], tracks: int, audio: Path) -> list[str]:
     codec = rest.index("-c:a")
     rest[codec : codec + 4] = ["-c:a", "copy"]   # drops "-b:a 256k" too
     return head + ["-i", str(audio), "-filter_complex_threads", "1"] + rest
+
+
+# The server's temporary disk holds 2 GB, and the finished video sits on it
+# twice (the MP4 and the endless link's pieces), so long videos get a size cap.
+_VIDEO_BUDGET_BYTES = 700 * 1000 * 1000
+
+
+def _fit_disk(cmd: list[str], duration: float) -> list[str]:
+    """Lower the bitrates when a video of *duration* seconds would be too big."""
+    total_kbps = int(_VIDEO_BUDGET_BYTES * 8 / duration / 1000)
+    if total_kbps >= 2756 or "libx264" not in cmd:  # 2.5M video + 256k audio fits
+        return cmd
+    video = max(total_kbps - 128, 300)
+    cmd = list(cmd)
+    if "-maxrate" in cmd:  # set for the endless link; ours is lower
+        at = cmd.index("-maxrate")
+        del cmd[at : at + 4]
+    return cmd[:-1] + ["-maxrate", f"{video}k", "-bufsize", f"{video * 2}k"] + cmd[-1:]
 
 
 # ---------------------------------------------------------------------------
@@ -985,7 +1003,8 @@ class MuxService:
 
             if _viz_filter(viz_style, viz_theme) is None:  # a visualizer reads the audio
                 audio_path = tmp_path / "audio.m4a"
-                await _run_ffmpeg(_audio_cmd(audio_paths, audio_path))
+                long = total_duration > 3600  # smaller audio to save disk
+                await _run_ffmpeg(_audio_cmd(audio_paths, audio_path, "128k" if long else "256k"))
                 cmd = _with_ready_audio(cmd, len(audio_paths), audio_path)
 
             # Folder per channel in the PRIVATE live bucket.
@@ -994,8 +1013,15 @@ class MuxService:
             if folder:
                 cmd = endless_stream.with_cut_points(cmd)
 
+            cmd = _fit_disk(cmd, total_duration)
+
             logger.info("Running: %s", " ".join(cmd))
             await _run_ffmpeg(cmd)
+
+            # Free the disk before the pieces are written.
+            for used in tmp_path.iterdir():
+                if used.is_file() and used != output_path:
+                    used.unlink()
 
             public_url = await asyncio.to_thread(
                 self._r2.upload_file, output_path, r2_key, "video/mp4", "public, max-age=60"
