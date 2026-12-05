@@ -1181,3 +1181,8 @@ A default cover counts towards the "cover image" publishing rule.
 - Channels with `auto_publish: false` are read-only to hosts
 
 - `POST /api/vrchat/stream-open` `{channel, ip}` — header `x-stats-key`; sent by the streaming Worker to count a play on `play.wavepalace.live`
+
+## Video build queue
+
+`GET /api/mux/queue` → `{"building": [slug], "waiting": [slug]}`.
+`GET /api/channels/{slug}/mux/status` may return `state: "queued"`.

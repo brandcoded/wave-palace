@@ -20,7 +20,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 
 from app.api.dependencies import get_mux_service
 from app.core.auth import get_current_admin
-from app.services.mux_service import MuxService
+from app.services.mux_service import MuxService, build_queue
 
 router = APIRouter(tags=["mux (internal)"])
 logger = logging.getLogger("wavepalace.mux.routes")
@@ -92,7 +92,19 @@ async def mux_channel_status(slug: str) -> dict:
     job = _CHANNEL_JOBS.get(slug)
     if job is None:
         raise HTTPException(status_code=404, detail="No mux job found for this channel.")
+    if job["state"] == "running":
+        queue = build_queue()
+        if slug in queue["waiting"]:
+            return {"slug": slug, **job, "state": "queued"}
+        # Time the build itself, not the wait before it.
+        job = {**job, "started_at": queue["building"].get(slug, job["started_at"])}
     return {"slug": slug, **job}
+
+
+@router.get("/api/mux/queue", summary="The video building now and those waiting")
+async def mux_queue() -> dict:
+    queue = build_queue()
+    return {"building": list(queue["building"]), "waiting": queue["waiting"]}
 
 
 async def _run_mux_all(service: MuxService) -> None:
@@ -130,4 +142,9 @@ async def mux_all(
 
 @router.get("/api/mux/status", summary="Status of the most recent mux-all job")
 async def mux_status() -> dict:
-    return {"build": MUX_BUILD, **_JOB}
+    waiting = build_queue()["waiting"]
+    channels = {
+        slug: {**ch, "state": "pending"} if ch["state"] == "running" and slug in waiting else ch
+        for slug, ch in _JOB["channels"].items()
+    }
+    return {"build": MUX_BUILD, **_JOB, "channels": channels}

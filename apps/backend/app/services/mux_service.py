@@ -20,6 +20,7 @@ import math
 import os
 import tempfile
 import textwrap
+import time
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -52,6 +53,8 @@ _FFMPEG_TIMEOUT_S = 7200
 # One build at a time: the 2 GB temporary disk and 512 MB of memory hold one long
 # video, not two. Every path (button, publish, rebuild all, hourly) waits here.
 _BUILD_LOCK = asyncio.Lock()
+_WAITING: list[str] = []          # slugs queued for the lock, oldest first
+_BUILDING: dict[str, float] = {}  # the slug being built -> when it started
 
 # A download that stops sending must fail, or it would hold up every later build.
 _DOWNLOAD_STALL_S = 120
@@ -213,7 +216,7 @@ def _drawtext_overlay(
     # Top left, under the frame wordmark: group events on the same left edge as the titles.
     parts += _event_filters(
         event_lines, event_dir, 1280 - 2 * SAFE_X, 24, 18,
-        bold, str(SAFE_X), SAFE_Y + 48, "box=1:boxcolor=black@0.50:boxborderw=6",
+        bold, str(SAFE_X), SAFE_Y + 64, "box=1:boxcolor=black@0.50:boxborderw=6",
     )
 
     return ",".join(parts)
@@ -861,6 +864,11 @@ def _fit_disk(cmd: list[str], duration: float) -> list[str]:
 # Service
 # ---------------------------------------------------------------------------
 
+def build_queue() -> dict:
+    """Which video is building now and which are waiting their turn."""
+    return {"building": dict(_BUILDING), "waiting": list(_WAITING)}
+
+
 class MuxService:
     def __init__(
         self,
@@ -883,8 +891,17 @@ class MuxService:
         """
         if _BUILD_LOCK.locked():
             logger.info("Mux for '%s' is waiting for the build in progress", slug)
-        async with _BUILD_LOCK:
+        _WAITING.append(slug)
+        try:
+            await _BUILD_LOCK.acquire()
+        finally:
+            _WAITING.remove(slug)
+        _BUILDING[slug] = time.time()
+        try:
             return await self._build_channel(slug)
+        finally:
+            _BUILDING.pop(slug, None)
+            _BUILD_LOCK.release()
 
     async def _build_channel(self, slug: str) -> str:
         channel = await self._repository.get_by_slug(slug)

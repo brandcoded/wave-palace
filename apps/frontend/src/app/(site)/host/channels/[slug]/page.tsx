@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { CopyLinkButton } from "@/presentation/components/CopyLinkButton";
+import { ChannelLinks } from "@/presentation/components/ChannelLinks";
 import { Loader2 } from "lucide-react";
 import { GlassPanel } from "@/presentation/components/GlassPanel";
 import { CoverPicker } from "@/features/admin/components/CoverPicker";
@@ -102,11 +102,9 @@ export default function HostChannelPage() {
             </>
           )}
         </p>
-        {view.channel.isPublished && view.channel.streamLink && (
-          <div className="mt-2">
-            <CopyLinkButton url={view.channel.streamLink} label="Copy stream link" />
-          </div>
-        )}
+        <div className="mt-2">
+          <ChannelLinks slug={slug} published={view.channel.isPublished} vrchat={view.channel.streamLink} />
+        </div>
       </div>
 
       {locked && (

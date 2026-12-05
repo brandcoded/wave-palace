@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { CopyLinkButton } from "@/presentation/components/CopyLinkButton";
+import { ChannelLinks } from "@/presentation/components/ChannelLinks";
 import {
   DndContext,
   closestCenter,
@@ -28,6 +28,7 @@ import {
   uploadAudio,
   muxChannel,
   followMux,
+  type OnMuxProgress,
   runningMuxStart,
   validateChannelUrls,
   updateChannelSponsor,
@@ -411,6 +412,8 @@ export default function ChannelEditPage() {
   const [muxing, setMuxing] = useState(false);
   const [muxStatus, setMuxStatus] = useState("");
   const [muxElapsed, setMuxElapsed] = useState(0);
+  const [muxQueued, setMuxQueued] = useState(false);
+  const muxStartRef = useRef(0);
   const muxIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [tab, setTab] = useState<EditorTab>("content");
@@ -544,10 +547,17 @@ export default function ChannelEditPage() {
     return `${m}:${sec.toString().padStart(2, "0")}`;
   }
 
+  const onMuxProgress: OnMuxProgress = (queued, startedAt) => {
+    setMuxQueued(queued);
+    muxStartRef.current = startedAt;
+  };
+
   async function watchMux(run: () => Promise<unknown>, startedAt: number) {
     setMuxing(true);
     setMuxStatus("");
-    const tick = () => setMuxElapsed(Math.max(0, Math.floor((Date.now() - startedAt) / 1000)));
+    setMuxQueued(false);
+    muxStartRef.current = startedAt;
+    const tick = () => setMuxElapsed(Math.max(0, Math.floor((Date.now() - muxStartRef.current) / 1000)));
     tick();
     if (muxIntervalRef.current) clearInterval(muxIntervalRef.current);
     muxIntervalRef.current = setInterval(tick, 1000);
@@ -568,7 +578,7 @@ export default function ChannelEditPage() {
   async function handleMuxVideo() {
     // If one is already running, show its real age.
     const startedAt = (await runningMuxStart(slug).catch(() => null)) ?? Date.now();
-    await watchMux(() => muxChannel(slug), startedAt);
+    await watchMux(() => muxChannel(slug, onMuxProgress), startedAt);
   }
 
   // Pick up an update that is still running after a reload.
@@ -576,7 +586,7 @@ export default function ChannelEditPage() {
     let gone = false;
     runningMuxStart(slug)
       .then((startedAt) => {
-        if (!gone && startedAt) watchMux(() => followMux(slug), startedAt);
+        if (!gone && startedAt) watchMux(() => followMux(slug, onMuxProgress), startedAt);
       })
       .catch(() => {});
     return () => {
@@ -676,10 +686,12 @@ export default function ChannelEditPage() {
             <AlertCircle className="h-5 w-5 shrink-0 text-amber-400 mt-0.5" />
             <div className="flex-1">
               <p className="font-medium text-amber-100">
-                {muxing ? "Updating the VR video…" : "VR video is out of date"}
+                {!muxing ? "VR video is out of date" : muxQueued ? "VR video is queued" : "Updating the VR video…"}
               </p>
               <p className="mt-1 text-sm text-amber-100/70">
-                {muxing
+                {muxQueued && muxing
+                  ? "Another video is updating. This one starts when it finishes; you can leave this page."
+                  : muxing
                   ? "This is running on the server, so you can leave this page. Long mixes can take an hour or more."
                   : "Channel info, tracks, or sponsor changed since the last video update."}
               </p>
@@ -688,10 +700,10 @@ export default function ChannelEditPage() {
                 disabled={muxing}
                 className="mt-3 rounded-lg bg-amber-500/20 px-3 py-1.5 text-sm font-medium text-amber-300 transition hover:bg-amber-500/30 disabled:opacity-50 flex items-center gap-2"
               >
-                {muxing && <Loader2 className="h-4 w-4 animate-spin" />}
-                {muxing ? `In progress · ${formatElapsed(muxElapsed)}` : "Update VR Video"}
+                {muxing && !muxQueued && <Loader2 className="h-4 w-4 animate-spin" />}
+                {muxing ? (muxQueued ? "Queued · waiting" : `In progress · ${formatElapsed(muxElapsed)}`) : "Update VR Video"}
               </button>
-              {muxing && (
+              {muxing && !muxQueued && (
                 <div
                   role="progressbar"
                   aria-label="VR video update in progress"
@@ -872,15 +884,13 @@ export default function ChannelEditPage() {
               className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm text-white/70 transition hover:bg-white/10 disabled:opacity-50"
             >
               {muxing && <Loader2 className="h-4 w-4 animate-spin" />}
-              {muxing ? `In progress · ${formatElapsed(muxElapsed)}` : "Re-mux for VRChat"}
+              {muxing ? (muxQueued ? "Queued · waiting" : `In progress · ${formatElapsed(muxElapsed)}`) : "Re-mux for VRChat"}
             </button>
             {!muxing && muxStatus && <span className="text-xs text-white/50">{muxStatus}</span>}
           </div>
+          <ChannelLinks slug={slug} published={!!channel?.isPublished} vrchat={form.streamLink ?? channel?.streamLink} />
           {(form.streamLink ?? channel?.streamLink) && (
-            <div className="flex items-center gap-3">
-              <p className="min-w-0 truncate text-xs text-white/50">{form.streamLink ?? channel?.streamLink}</p>
-              <CopyLinkButton url={(form.streamLink ?? channel?.streamLink) as string} />
-            </div>
+            <p className="truncate text-xs text-white/50">{form.streamLink ?? channel?.streamLink}</p>
           )}
         </section>
 

@@ -179,16 +179,29 @@ export async function deleteChannel(slug: string): Promise<void> {
   if (!res.ok) throw new Error("Failed to delete channel");
 }
 
-/** When the running update for a channel started (ms), or null if none is running. */
+export type MuxQueue = { building: string[]; waiting: string[] };
+
+export async function getMuxQueue(): Promise<MuxQueue> {
+  const res = await apiFetch(`/api/mux/queue`);
+  if (!res.ok) throw new Error("Failed to read the video queue");
+  return res.json();
+}
+
+/** When the running or queued update for a channel started (ms), or null if there is none. */
 export async function runningMuxStart(slug: string): Promise<number | null> {
   const res = await apiFetch(`/api/channels/${slug}/mux/status`);
   if (!res.ok) return null;
   const data = await res.json();
-  return data.state === "running" ? data.started_at * 1000 : null;
+  return data.state === "running" || data.state === "queued" ? data.started_at * 1000 : null;
 }
 
+export type OnMuxProgress = (queued: boolean, startedAt: number) => void;
+
 /** Wait for the channel's running video update to finish. */
-export async function followMux(slug: string): Promise<{ slug: string; vrchatPlaybackUrl: string }> {
+export async function followMux(
+  slug: string,
+  onProgress?: OnMuxProgress,
+): Promise<{ slug: string; vrchatPlaybackUrl: string }> {
   let misses = 0;
   // A mix of a few hours can take hours; the server stops FFmpeg after two.
   for (let attempt = 0; attempt < 2000; attempt++) {
@@ -201,13 +214,19 @@ export async function followMux(slug: string): Promise<{ slug: string; vrchatPla
     }
     misses = 0;
     const data = await st.json();
+    if (data.state === "running" || data.state === "queued") {
+      onProgress?.(data.state === "queued", data.started_at * 1000);
+    }
     if (data.state === "done") return { slug, vrchatPlaybackUrl: data.url };
     if (data.state === "error") throw new Error(data.error ?? "Update failed");
   }
   throw new Error("Still working. Reload this page to check again.");
 }
 
-export async function muxChannel(slug: string): Promise<{ slug: string; vrchatPlaybackUrl: string }> {
+export async function muxChannel(
+  slug: string,
+  onProgress?: OnMuxProgress,
+): Promise<{ slug: string; vrchatPlaybackUrl: string }> {
   const res = await apiFetch(`/api/channels/${slug}/mux`, { method: "POST" });
 
   // 200 = old sync backend (transitional compat during Render deploy window)
@@ -216,7 +235,7 @@ export async function muxChannel(slug: string): Promise<{ slug: string; vrchatPl
   if (res.status !== 202 && res.status !== 409) {
     throw new Error(`The update couldn't start (HTTP ${res.status}).`);
   }
-  return followMux(slug);
+  return followMux(slug, onProgress);
 }
 
 export async function updateChannelSponsor(

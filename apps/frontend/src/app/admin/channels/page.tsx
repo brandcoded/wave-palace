@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { CopyLinkButton } from "@/presentation/components/CopyLinkButton";
-import { listAdminChannels, updateChannel, bulkSetStreaming } from "@/features/admin/lib/adminApi";
+import { ChannelLinks } from "@/presentation/components/ChannelLinks";
+import { listAdminChannels, updateChannel, bulkSetStreaming, getMuxQueue, type MuxQueue } from "@/features/admin/lib/adminApi";
 import type { AdminChannel } from "@/features/admin/types/admin";
 import { Plus, Eye, EyeOff, Loader2, Clock, CheckCircle, XCircle } from "lucide-react";
 
@@ -28,6 +28,39 @@ export default function AdminChannelsPage() {
       setLoading(false);
     });
   }, []);
+
+  const [queue, setQueue] = useState<MuxQueue>({ building: [], waiting: [] });
+  const busyCount = useRef(0);
+
+  // Show which videos are updating or waiting; reload once one finishes.
+  useEffect(() => {
+    async function check() {
+      const next = await getMuxQueue().catch(() => null);
+      if (!next) return;
+      setQueue(next);
+      const count = next.building.length + next.waiting.length;
+      if (count < busyCount.current) listAdminChannels().then(setChannels);
+      busyCount.current = count;
+    }
+    check();
+    const id = setInterval(check, 5000);
+    return () => clearInterval(id);
+  }, []);
+
+  function videoBadge(ch: AdminChannel) {
+    const [text, style] = queue.building.includes(ch.slug)
+      ? ["In progress", "bg-cyan-500/20 text-cyan-300"]
+      : queue.waiting.includes(ch.slug)
+        ? ["Queued", "bg-white/10 text-white/60"]
+        : ch.muxOutdated
+          ? ["VR outdated", "bg-amber-500/20 text-amber-300"]
+          : ["", ""];
+    return text ? (
+      <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-widest ${style}`}>
+        {text}
+      </span>
+    ) : null;
+  }
 
   useEffect(() => {
     return () => { if (pollRef.current) clearInterval(pollRef.current); };
@@ -201,11 +234,7 @@ export default function AdminChannelsPage() {
                       >
                         {ch.title}
                       </Link>
-                      {ch.muxOutdated && (
-                        <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-amber-300">
-                          VR outdated
-                        </span>
-                      )}
+                      {videoBadge(ch)}
                     </div>
                   </td>
                   <td className="py-3 pr-4 text-white/60">{Array.isArray(ch.genre) ? ch.genre.join(", ") : ch.genre}</td>
@@ -221,7 +250,7 @@ export default function AdminChannelsPage() {
                     </button>
                   </td>
                   <td className="flex items-center justify-end gap-3 py-3 pl-2">
-                    {ch.streamLink && <CopyLinkButton url={ch.streamLink} />}
+                    <ChannelLinks slug={ch.slug} published={ch.isPublished} vrchat={ch.streamLink} />
                     <Link
                       href={`/admin/channels/${ch.slug}`}
                       className="text-xs text-white/30 hover:text-white/60"
@@ -249,11 +278,7 @@ export default function AdminChannelsPage() {
                     >
                       {ch.title}
                     </Link>
-                    {ch.muxOutdated && (
-                      <div className="mt-1 inline-block rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-amber-300">
-                        VR outdated
-                      </div>
-                    )}
+                    <div className="mt-1">{videoBadge(ch)}</div>
                   </div>
                   <button
                     onClick={() => togglePublish(ch)}
@@ -268,11 +293,9 @@ export default function AdminChannelsPage() {
                   {ch.mood?.length > 0 && <span>{Array.isArray(ch.mood) ? ch.mood.join(", ") : ch.mood}</span>}
                   <span>{ch.playCount ?? 0} plays</span>
                 </div>
-                {ch.streamLink && (
-                  <div className="mt-3">
-                    <CopyLinkButton url={ch.streamLink} />
-                  </div>
-                )}
+                <div className="mt-3">
+                  <ChannelLinks slug={ch.slug} published={ch.isPublished} vrchat={ch.streamLink} />
+                </div>
                 <Link
                   href={`/admin/channels/${ch.slug}`}
                   className="mt-3 inline-block text-xs text-white/30 hover:text-white/60 transition"

@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here.
 
+## Queued label and both copy links
+
+- A video waiting its turn shows Queued; the one building shows In progress (channel list and editor).
+- Copy buttons for both the web link and the VRChat link.
+- Event text on VR videos sits a little lower, clear of the logo.
+
 ## Directory filters, copy stream link, overlay gap
 
 - Home page filters now use the lists managed in Admin → Settings → Options.

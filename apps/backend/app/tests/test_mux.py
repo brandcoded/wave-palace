@@ -18,7 +18,7 @@ from app.api.dependencies import get_mux_service
 from app.core.auth import get_current_admin
 from app.main import app
 from app.repositories.channel_repository import SeedChannelRepository
-from app.services.mux_service import MuxService
+from app.services.mux_service import MuxService, build_queue
 
 
 # ---------------------------------------------------------------------------
@@ -506,8 +506,11 @@ async def test_only_one_video_builds_at_a_time():
     """Two long builds together overran the server's temporary disk."""
     running, most = 0, 0
 
+    seen = {}
+
     async def build(slug):
         nonlocal running, most
+        seen.setdefault(slug, build_queue())
         running += 1
         most = max(most, running)
         await asyncio.sleep(0.01)
@@ -523,4 +526,7 @@ async def test_only_one_video_builds_at_a_time():
     )
 
     assert most == 1
+    assert list(seen["a"]["building"]) == ["a"]
+    assert list(seen["b"]["building"]) == ["b"]
+    assert build_queue() == {"building": {}, "waiting": []}
     assert isinstance(results[0], RuntimeError) and results[1] == "b"
