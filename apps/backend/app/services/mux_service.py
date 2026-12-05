@@ -767,6 +767,39 @@ def _build_video_split_screen_cmd(
 
 
 # ---------------------------------------------------------------------------
+# Low-memory build
+# ---------------------------------------------------------------------------
+
+def _audio_cmd(audios: list[Path], output: Path) -> list[str]:
+    """Join and encode the playlist on its own, before the video."""
+    cmd = ["ffmpeg", "-y"]
+    for a in audios:
+        cmd += ["-i", str(a)]
+    return cmd + [
+        "-filter_complex", _audio_concat_filter(len(audios), first_input=0),
+        "-map", "[aout]", "-c:a", "aac", "-b:a", "256k", str(output),
+    ]
+
+
+def _with_ready_audio(cmd: list[str], tracks: int, audio: Path) -> list[str]:
+    """Make a video command copy the prepared *audio* instead of building it.
+
+    Joining long audio in the same run as the video lets FFmpeg queue frames
+    in memory, which ran the server out on a 2-hour mix. Also limits decoder
+    and filter threads. The command must not use a visualizer.
+    """
+    first = cmd.index("-i")                      # the picture or loop
+    head, rest = cmd[: first + 2], cmd[first + 2 + 2 * tracks :]
+    head = head[:first] + ["-threads", "1"] + head[first:]
+    graph = rest.index("-filter_complex") + 1
+    rest[graph] = rest[graph].removesuffix(";" + _audio_concat_filter(tracks))
+    rest[rest.index("[aout]")] = "1:a"
+    codec = rest.index("-c:a")
+    rest[codec : codec + 4] = ["-c:a", "copy"]   # drops "-b:a 256k" too
+    return head + ["-i", str(audio), "-filter_complex_threads", "1"] + rest
+
+
+# ---------------------------------------------------------------------------
 # Service
 # ---------------------------------------------------------------------------
 
@@ -950,7 +983,14 @@ class MuxService:
                     )
                 )
 
-            folder = endless_stream.FOLDERS.get(slug) if settings.r2_live_bucket_name else None
+            if _viz_filter(viz_style, viz_theme) is None:  # a visualizer reads the audio
+                audio_path = tmp_path / "audio.m4a"
+                await _run_ffmpeg(_audio_cmd(audio_paths, audio_path))
+                cmd = _with_ready_audio(cmd, len(audio_paths), audio_path)
+
+            # Folder per channel in the PRIVATE live bucket.
+            folder = slug if settings.r2_live_bucket_name else None
+            endless: dict = {}
             if folder:
                 cmd = endless_stream.with_cut_points(cmd)
 
@@ -965,6 +1005,7 @@ class MuxService:
                 try:
                     live = self._r2.for_bucket(settings.r2_live_bucket_name)
                     await endless_stream.publish(output_path, tmp_path, folder, live, _run_ffmpeg)
+                    endless = {"endlessAt": datetime.now(timezone.utc).isoformat()}
                 except Exception:  # noqa: BLE001 - the normal video is already published
                     logger.exception("ENDLESS LINK FAILED for '%s'", slug)
 
@@ -972,6 +1013,7 @@ class MuxService:
             "vrchatPlaybackUrl": public_url,
             "muxOutdated": False,
             "muxEvents": events,
+            **endless,
             "muxLastAt": datetime.now(timezone.utc).isoformat(),
         })
         logger.info("Mux complete for '%s': %s", slug, public_url)

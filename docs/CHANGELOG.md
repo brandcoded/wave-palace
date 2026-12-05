@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here.
 
+## [Unreleased]
+
+### Changed
+- Every channel gets an endless `.m3u8` link once its video is rebuilt (was Late Night House only); until then the MP4 link stays
+- VRChat videos join the audio in a separate step and use fewer threads, to need less memory on long mixes
+
 ## [0.29.1] — Channel list outage and publishing rules
 
 ### Fixed

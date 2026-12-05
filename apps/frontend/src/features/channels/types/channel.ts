@@ -46,6 +46,7 @@ export interface Channel {
   sponsor?: Sponsor | null;
   muxOutdated?: boolean;
   muxLastAt?: string | null;
+  endlessAt?: string | null;
   streamingActive?: boolean;
   vrchatFallbackUrl?: string | null;
   // External Stream Passthrough — when set, vrchatPlaybackUrl already points here.

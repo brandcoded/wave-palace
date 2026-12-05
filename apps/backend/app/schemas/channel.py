@@ -53,6 +53,7 @@ class Channel(BaseModel):
     sponsor: Sponsor | None = None
     muxOutdated: bool = False
     muxLastAt: datetime | None = None
+    endlessAt: datetime | None = None  # set when the endless link has pieces
     streamingActive: bool = False
     vrchatFallbackUrl: str | None = None
     # External Stream Passthrough: when set, replaces vrchatPlaybackUrl in public

@@ -25,3 +25,11 @@ def test_endless_link_and_single_count(monkeypatch):
 
     asyncio.run(run())
     assert list(repo._opens.values()) == [1]
+
+
+def test_channel_with_pieces_shows_the_endless_link(monkeypatch):
+    monkeypatch.setenv("VRCHAT_PLAY_COUNT_BASE_URL", "https://api.test")
+    link = vrchat_plays.counted_link
+    assert link("new-mix", "u", "2026-12-05") == "https://wavepalace.live/new-mix.m3u8"
+    assert link("new-mix", "u") == "https://api.test/api/vrchat/play/new-mix.mp4"
+    assert link("new-mix", "", "2026-12-05") == ""  # no video yet

@@ -117,4 +117,10 @@ const later = (await open(one)).split("\n").filter((l) => l.startsWith("s/")).at
 await worker.fetch(new Request("https://x/" + later), env, { waitUntil: (p) => waits.push(p) });
 await Promise.all(waits);
 assert.ok(JSON.parse(posts.at(-1).body).seats_taken >= 1);
+// A second channel: its own pieces, and its tokens do not open the first one.
+Object.assign(env, { MAX_SEATS: "0" });
+const other = (await (await get("d.m3u8")).text()).split("\n").filter((l) => l.startsWith("s/")).at(-1);
+assert.ok(other.includes("&c=d"));
+assert.match(await (await get(other)).text(), /^d\//);
+assert.equal((await get(other.replace("&c=d", ""))).status, 403);
 console.log("ok");

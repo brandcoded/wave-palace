@@ -77,7 +77,7 @@ class ChannelService:
             channel = channel.model_copy(update={"vrchatPlaybackUrl": channel.liveStreamUrl})
         else:
             channel = channel.model_copy(update={
-                "vrchatPlaybackUrl": counted_link(channel.slug, channel.vrchatPlaybackUrl)
+                "vrchatPlaybackUrl": counted_link(channel.slug, channel.vrchatPlaybackUrl, channel.endlessAt)
             })
         return channel
 

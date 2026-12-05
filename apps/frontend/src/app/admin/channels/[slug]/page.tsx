@@ -852,7 +852,11 @@ export default function ChannelEditPage() {
             {!muxing && muxStatus && <span className="text-xs text-white/50">{muxStatus}</span>}
           </div>
           {form.vrchatPlaybackUrl && (
-            <p className="truncate text-xs text-white/30">{form.vrchatPlaybackUrl as string}</p>
+            <p className="truncate text-xs text-white/30">
+              {form.endlessAt || slug === "late-night-house"
+                ? `https://wavepalace.live/${slug}.m3u8`
+                : (form.vrchatPlaybackUrl as string)}
+            </p>
           )}
         </section>
 

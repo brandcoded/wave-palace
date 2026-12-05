@@ -16,10 +16,6 @@ logger = logging.getLogger("wavepalace.endless")
 
 SECONDS = 10
 
-# Folder per channel in the PRIVATE live bucket (R2_LIVE_BUCKET_NAME).
-# Hand-listed while this is a one-channel test.
-FOLDERS = {"late-night-house": "late-night-house"}
-
 
 def with_cut_points(cmd: list[str]) -> list[str]:
     """Add cut points and a bitrate ceiling to an encode command (output last)."""

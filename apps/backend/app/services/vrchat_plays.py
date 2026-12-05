@@ -20,17 +20,24 @@ logger = logging.getLogger("wavepalace.vrchat_plays")
 # A player may request the same link several times while loading.
 _REPEAT_SECONDS = 600
 
-# Channels with an endless (HLS) link. Hand-listed while it is a one-channel test.
-ENDLESS_LINKS = {
-    "late-night-house": "https://wavepalace-hls-test.brandcodedllc.workers.dev/late-night-house.m3u8",
-}
+ENDLESS_WORKER = "https://wavepalace-hls-test.brandcodedllc.workers.dev"
+ENDLESS_PUBLIC = "https://wavepalace.live"
+# Had pieces before channels recorded `endlessAt`.
+_ALREADY_ENDLESS = {"late-night-house"}
 
 
-def counted_link(slug: str, direct_url: str) -> str:
-    """The counting link for a channel, or the direct URL while counting is off."""
+def has_endless(slug: str, endless_at: object) -> bool:
+    return bool(endless_at) or slug in _ALREADY_ENDLESS
+
+
+def counted_link(slug: str, direct_url: str, endless_at: object = None) -> str:
+    """The link shown for a channel: endless when it has one, else the counted
+    MP4; the direct URL while counting is off."""
     base = (os.getenv("VRCHAT_PLAY_COUNT_BASE_URL") or "").rstrip("/")
     if not base or not direct_url:
         return direct_url
+    if has_endless(slug, endless_at):
+        return f"{ENDLESS_PUBLIC}/{slug}.m3u8"
     return f"{base}/api/vrchat/play/{slug}.mp4"
 
 
@@ -92,7 +99,10 @@ class VRChatPlayService:
         return channel.get("liveStreamUrl") or channel.get("vrchatPlaybackUrl") or None
 
     async def endless_target(self, slug: str) -> str | None:
-        return ENDLESS_LINKS.get(slug) if await self.target(slug) else None
+        channel = await self._channels.get_raw_by_slug(slug)
+        if not await self.target(slug) or not has_endless(slug, channel.get("endlessAt")):
+            return None
+        return f"{ENDLESS_WORKER}/{slug}.m3u8"
 
     async def record(self, slug: str, ip: str, ongoing: bool = False) -> None:
         """Never raises: counting must not stop a video from playing."""

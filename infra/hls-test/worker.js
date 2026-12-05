@@ -83,13 +83,15 @@ const memory = new WeakMap();
 
 async function currentBuild(env) {
   const now = Date.now() / 1000;
-  const kept = memory.get(env.LIVE);
+  if (!memory.has(env.LIVE)) memory.set(env.LIVE, new Map());
+  const channels = memory.get(env.LIVE);
+  const kept = channels.get(env.CHANNEL);
   if (kept && now - kept.at < REMEMBER) return kept;
   const index = await env.LIVE.get(`${env.CHANNEL}/index.m3u8`);
   const segments = index ? parsePlaylist(await index.text()) : [];
   if (!segments.length) return null;
   const build = { at: now, segments, set: await currentSet(env, segments, index.uploaded.getTime() / 1000) };
-  memory.set(env.LIVE, build);
+  channels.set(env.CHANNEL, build);
   return build;
 }
 
@@ -100,7 +102,7 @@ export async function sign(key, seq, expires) {
   return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
 }
 
-export async function livePlaylist(segments, set, key, now) {
+export async function livePlaylist(segments, set, key, now, scope = "", query = "") {
   const current = sequenceAt(set, now);
   const first = Math.max(0, current - WINDOW + 1);
   const expires = Math.floor(now) + TOKEN_SECONDS;
@@ -114,8 +116,8 @@ export async function livePlaylist(segments, set, key, now) {
   ];
   for (let seq = first; seq <= current; seq++) {
     if (isReset(set, seq)) lines.push("#EXT-X-DISCONTINUITY");
-    const token = await sign(key, seq, expires);
-    lines.push(`#EXTINF:${segments[place(set, seq) % segments.length].duration.toFixed(3)},`, `s/${seq}.ts?e=${expires}&t=${token}`);
+    const token = await sign(key, `${scope}${seq}`, expires);
+    lines.push(`#EXTINF:${segments[place(set, seq) % segments.length].duration.toFixed(3)},`, `s/${seq}.ts?e=${expires}${query}&t=${token}`);
   }
   return lines.join("\n") + "\n";
 }
@@ -158,10 +160,10 @@ const fullPlaylist = "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:10\n#EXT-
   "#EXTINF:10.000,\nfull.ts\n".concat("#EXT-X-DISCONTINUITY\n#EXTINF:10.000,\nfull.ts\n".repeat(2), "#EXT-X-ENDLIST\n");
 
 // The shared link hands each player its own address, which is its seat.
-async function seatLink(env) {
+async function seatLink(env, scope, query) {
   const id = crypto.randomUUID();
-  const token = await sign(env.TOKEN_KEY, `seat.${id}`, 0);
-  return `#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-STREAM-INF:BANDWIDTH=3000000\nlive.m3u8?seat=${id}&k=${token}\n`;
+  const token = await sign(env.TOKEN_KEY, `seat.${scope}${id}`, 0);
+  return `#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-STREAM-INF:BANDWIDTH=3000000\nlive.m3u8?seat=${id}${query}&k=${token}\n`;
 }
 
 const noStore = { "cache-control": "no-store" };
@@ -170,16 +172,17 @@ const refuse = (status, text) => new Response(text, { status, headers: noStore }
 // Audio sent since the last report. Every 20 s it goes to the app, which works
 // out how many players that is. A count must never stop the music.
 export const REPORT_SECONDS = 20;
-let sent = 0;
-let reported = 0;
+const tallies = new Map();
 
 function tally(env, ctx, seconds, now) {
   if (!env.STATS_URL || !env.STATS_KEY || !ctx) return;
-  sent += seconds;
-  if (now - reported < REPORT_SECONDS) return;
-  const total = sent;
-  sent = 0;
-  reported = now;
+  const count = tallies.get(env.CHANNEL) || { sent: 0, reported: 0 };
+  tallies.set(env.CHANNEL, count);
+  count.sent += seconds;
+  if (now - count.reported < REPORT_SECONDS) return;
+  const total = count.sent;
+  count.sent = 0;
+  count.reported = now;
   ctx.waitUntil(report(env, total).catch((error) => console.error("Could not report", error)));
 }
 
@@ -200,7 +203,15 @@ export default {
     const piece = url.pathname.match(/^\/s\/(\d+)\.ts$/);
     const seated = url.pathname === "/live.m3u8";
     const card = url.pathname === "/full.ts";
-    if (!piece && !seated && !card && url.pathname !== `/${env.CHANNEL}.m3u8`) return refuse(404, "Not found");
+    const entry = url.pathname.match(/^\/([a-z0-9-]+)\.m3u8$/);
+    if (!piece && !seated && !card && !entry) return refuse(404, "Not found");
+    // env.CHANNEL is the first channel: its addresses carry no name.
+    const home = env.CHANNEL;
+    const channel = (entry && !seated ? entry[1] : url.searchParams.get("c")) || home;
+    if (!/^[a-z0-9-]+$/.test(channel)) return refuse(404, "Not found");
+    const scope = channel === home ? "" : `${channel}.`;
+    const query = channel === home ? "" : `&c=${channel}`;
+    env = { ...env, CHANNEL: channel };
 
     // Generous: a household of headsets shares one address.
     const ip = request.headers.get("cf-connecting-ip") || "unknown";
@@ -209,13 +220,15 @@ export default {
 
     const playlist = (text) => new Response(text, { headers: { ...noStore, "content-type": "application/vnd.apple.mpegurl" } });
     if (card) {
-      const object = await env.LIVE.get(`${env.CHANNEL}/full.ts`);
+      const object = await env.LIVE.get(`${home}/full.ts`);
       return object ? new Response(object.body, { headers: { "content-type": "video/mp2t" } }) : refuse(404, "Not found");
     }
+    // No seat list for a name with nothing behind it.
+    if (entry && !seated && channel !== home && !(await currentBuild(env))) return refuse(404, "Not found");
     if (!piece && capacity(env)) {
-      if (!seated) return playlist(await seatLink(env));
+      if (!seated) return playlist(await seatLink(env, scope, query));
       const id = url.searchParams.get("seat");
-      if (url.searchParams.get("k") !== (await sign(env.TOKEN_KEY, `seat.${id}`, 0))) return refuse(403, "Open the channel link");
+      if (url.searchParams.get("k") !== (await sign(env.TOKEN_KEY, `seat.${scope}${id}`, 0))) return refuse(403, "Open the channel link");
       if (!(await takeSeat(env, id))) return playlist(fullPlaylist);
     } else if (seated) {
       return refuse(404, "Not found");
@@ -226,11 +239,11 @@ export default {
     const { segments, set } = build;
     const now = Date.now() / 1000;
 
-    if (!piece) return playlist(await livePlaylist(segments, set, env.TOKEN_KEY, now));
+    if (!piece) return playlist(await livePlaylist(segments, set, env.TOKEN_KEY, now, scope, query));
 
     const seq = Number(piece[1]);
     const expires = Number(url.searchParams.get("e"));
-    if (!(expires >= now) || url.searchParams.get("t") !== (await sign(env.TOKEN_KEY, seq, expires))) {
+    if (!(expires >= now) || url.searchParams.get("t") !== (await sign(env.TOKEN_KEY, `${scope}${seq}`, expires))) {
       return refuse(403, "Expired or invalid");
     }
     if (!inWindow(set, seq, now)) return refuse(403, "Not playing now");
