@@ -10,6 +10,9 @@ All notable changes to this project are documented here.
 
 - Player limit on the endless link (`MAX_SEATS`, 100) with a "This listening room is full" card; "42 of 100" on the channel page and in Admin → Reports
 
+- VRChat video event card: full title (two lines), group name, and a heading naming the platform ("UPCOMING VRCHAT EVENT"; a calendar source may set `platform`)
+- Fixed: seat count stayed at 0
+
 ### Changed
 - Pieces are 10 s (was 6 s), signed addresses last 130 s
 - The Worker remembers the stream's files for 5 s and keeps playing if saving its position fails

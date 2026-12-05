@@ -133,20 +133,20 @@ export class Seats {
     const now = Date.now() / 1000;
     for (const [seat, at] of this.seen) if (now - at > SEAT_SECONDS) this.seen.delete(seat);
     const ok = this.seen.has(id) || this.seen.size < max;
-    if (ok) this.seen.set(id, now);
+    if (id && ok) this.seen.set(id, now);
     return Response.json({ ok, taken: this.seen.size });
   }
 }
 
 const capacity = (env) => (env.SEATS ? Number(env.MAX_SEATS) || 0 : 0); // 0: no limit
-let taken = 0; // as last told by the seat list
+const askSeats = async (env, id) => {
+  const list = env.SEATS.get(env.SEATS.idFromName(env.CHANNEL));
+  return (await list.fetch("https://seats/", { method: "POST", body: JSON.stringify({ id, max: capacity(env) }) })).json();
+};
 
 async function takeSeat(env, id) {
   try {
-    const list = env.SEATS.get(env.SEATS.idFromName(env.CHANNEL));
-    const answer = await (await list.fetch("https://seats/", { method: "POST", body: JSON.stringify({ id, max: capacity(env) }) })).json();
-    taken = answer.taken;
-    return answer.ok;
+    return (await askSeats(env, id)).ok;
   } catch (error) {
     console.error("Seat list unavailable", error);
     return true; // never silence the room over a count
@@ -177,13 +177,21 @@ function tally(env, ctx, seconds, now) {
   if (!env.STATS_URL || !env.STATS_KEY || !ctx) return;
   sent += seconds;
   if (now - reported < REPORT_SECONDS) return;
-  const body = JSON.stringify({ channel: env.CHANNEL, seconds: sent, seats_taken: taken, capacity: capacity(env) });
+  const total = sent;
   sent = 0;
   reported = now;
-  ctx.waitUntil(
-    fetch(env.STATS_URL, { method: "POST", headers: { "content-type": "application/json", "x-stats-key": env.STATS_KEY }, body })
-      .catch((error) => console.error("Could not report", error)),
-  );
+  ctx.waitUntil(report(env, total).catch((error) => console.error("Could not report", error)));
+}
+
+// The seat list is asked here: this copy of the Worker may not have seated anyone.
+async function report(env, seconds) {
+  const seats = capacity(env) ? { seats_taken: (await askSeats(env, null)).taken, capacity: capacity(env) } : {};
+  const answer = await fetch(env.STATS_URL, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-stats-key": env.STATS_KEY },
+    body: JSON.stringify({ channel: env.CHANNEL, seconds, ...seats }),
+  });
+  if (answer && !answer.ok) console.error("Report refused", answer.status);
 }
 
 export default {

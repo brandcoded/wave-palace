@@ -105,7 +105,8 @@ class VRChatCalendar:
             for event in self._groups.get(source["group_id"], (0, []))[1]:
                 if event["ends_at"] <= now:
                     continue
-                item = {**event, "group": source.get("label") or "", "sponsored": bool(source.get("sponsored"))}
+                item = {**event, "group": source.get("label") or "", "sponsored": bool(source.get("sponsored")),
+                        "platform": source.get("platform") or "VRChat"}
                 (live if event["starts_at"] <= now else upcoming).append(item)
         order = lambda e: e["starts_at"]
         return {"live": sorted(live, key=order), "upcoming": sorted(upcoming, key=order)[:limit]}

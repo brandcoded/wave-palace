@@ -93,6 +93,7 @@ Object.assign(env, { STATS_URL: "https://app/stats", STATS_KEY: "s" });
 const piece = (await (await get("c.m3u8")).text()).split("\n").filter((l) => l.startsWith("s/")).at(-1);
 const served = await worker.fetch(new Request("https://x/" + piece), env, { waitUntil: (p) => waits.push(p) });
 assert.equal(served.status, 200);
+await Promise.all(waits);
 assert.equal(posts.length, 1);
 assert.equal(posts[0].headers["x-stats-key"], "s");
 assert.ok(JSON.parse(posts[0].body).seconds > 0);
@@ -109,4 +110,11 @@ assert.ok((await open(one)).includes("s/")); // a seat is kept
 assert.equal((await get("live.m3u8?seat=made-up&k=00")).status, 403);
 clock += 61_000; // everyone left
 assert.ok((await open(three)).includes("s/"));
+// The report carries the seat count even if this copy seated nobody itself.
+clock += 30_000;
+await open(one);
+const later = (await open(one)).split("\n").filter((l) => l.startsWith("s/")).at(-1);
+await worker.fetch(new Request("https://x/" + later), env, { waitUntil: (p) => waits.push(p) });
+await Promise.all(waits);
+assert.ok(JSON.parse(posts.at(-1).body).seats_taken >= 1);
 console.log("ok");

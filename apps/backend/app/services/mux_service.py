@@ -19,6 +19,7 @@ import logging
 import math
 import os
 import tempfile
+import textwrap
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -95,7 +96,7 @@ def _drawtext_overlay(
     track_times: list[tuple[float, float, str, str]] = (),
     sponsor_text: str = "",
     track_codes: list[tuple[float, float, str]] = (),
-    event_lines: list[str] = (),
+    event_lines: list[dict] = (),
     event_dir: str = "",
 ) -> str:
     """Return a comma-joined FFmpeg filter chain that burns channel info and
@@ -174,7 +175,7 @@ def _drawtext_overlay(
 
     # Top left, under the frame wordmark: group events on the same left edge as the titles.
     parts += _event_filters(
-        event_lines, event_dir, 820, 22, 16,
+        event_lines, event_dir, 1280 - 2 * SAFE_X, 24, 18,
         bold, str(SAFE_X), SAFE_Y + 48, "box=1:boxcolor=black@0.50:boxborderw=6",
     )
 
@@ -190,7 +191,7 @@ def _drawtext_split_screen(
     track_times: list[tuple[float, float, str, str]] = (),
     sponsor_text: str = "",
     track_codes: list[tuple[float, float, str]] = (),
-    event_lines: list[str] = (),
+    event_lines: list[dict] = (),
     event_dir: str = "",
 ) -> str:
     """Drawtext + drawbox filter chain for the split-screen layout (1280×720).
@@ -307,28 +308,51 @@ _EVENT_EVERY = 45  # seconds from one appearance to the next
 _EVENT_SHOWN = 12  # seconds on screen, including a 1 s fade each way
 
 
+def _wrap(text: str, width: int, size: int, min_size: int) -> tuple[list[str], int]:
+    """Up to two lines of *text*, shrinking before anything is trimmed."""
+    while True:
+        limit = max(1, int(width / (size * 0.66)))
+        lines = textwrap.wrap(text, limit)
+        if len(lines) <= 2 or size <= min_size:
+            break
+        size -= 2
+    if len(lines) > 2:
+        lines = [lines[0], lines[1][: limit - 1].rstrip() + "…"]
+    return lines, size
+
+
 def _event_filters(
-    lines: list[str], event_dir: str, width: int, size: int, min_size: int,
+    events: list[dict], event_dir: str, width: int, size: int, min_size: int,
     font: str, x: str, y: int, style: str,
 ) -> list[str]:
-    """A two-line card: an "UPCOMING EVENT" heading above each event in turn."""
-    if not lines or not event_dir:
+    """A card per event in turn: platform heading, title, then group and date."""
+    if not events or not event_dir:
         return []
-    cycle = _EVENT_EVERY * len(lines)
+    cycle = _EVENT_EVERY * len(events)
     filters = []
-    for i, line in enumerate(lines):
-        text, fitted = _fit(line, width, size, min_size)
-        path = Path(event_dir) / f"event{i}.txt"
-        path.write_text(text, encoding="utf-8")  # a file needs no escaping
+    for i, event in enumerate(events):
         start = 5 + i * _EVENT_EVERY
         at = f"mod(t,{cycle})"
         alpha = f"max(0,min(1,min({at}-{start},{start + _EVENT_SHOWN}-{at})))"
         timing = f":alpha='{alpha}':enable='between({at},{start},{start + _EVENT_SHOWN})'"
         shared = f"fontfile={font}:x={x}:{style}{timing}"
-        filters.append(f"drawtext=text=UPCOMING EVENT:y={y}:fontsize=14:fontcolor=#38e8ff:{shared}")
-        filters.append(
-            f"drawtext=textfile={path}:expansion=none:y={y + 28}:fontsize={fitted}:fontcolor=white:{shared}"
-        )
+
+        # "line" is what builds made before titles and details were separate.
+        title, title_size = _wrap(event.get("title") or event.get("line", ""), width, size, min_size)
+        rows = [(f"UPCOMING {(event.get('platform') or 'VRChat').upper()} EVENT", 14, "#38e8ff")]
+        rows += [(line, title_size, "white") for line in title]
+        if event.get("details"):
+            details, details_size = _fit(event["details"], width, min_size, 12)
+            rows.append((details, details_size, "white@0.85"))
+
+        top = y
+        for j, (text, row_size, color) in enumerate(rows):
+            path = Path(event_dir) / f"event{i}_{j}.txt"
+            path.write_text(text, encoding="utf-8")  # a file needs no escaping
+            filters.append(
+                f"drawtext=textfile={path}:expansion=none:y={top}:fontsize={row_size}:fontcolor={color}:{shared}"
+            )
+            top += row_size + (14 if j == 0 else 8)
     return filters
 
 
@@ -864,7 +888,7 @@ class MuxService:
             logger.info(
                 "Event lines for '%s'%s: %s", slug,
                 " (calendars unreadable, kept last)" if current is None else "",
-                [e["line"] for e in events],
+                [e.get("title") or e.get("line") for e in events],
             )
 
             common_kw = dict(
@@ -876,7 +900,7 @@ class MuxService:
                 track_times=track_times,
                 sponsor_text=_sponsor_text,
                 track_codes=track_codes,
-                event_lines=[e["line"] for e in events],
+                event_lines=events,
                 event_dir=str(tmp_path),
             )
             text_overlay = (

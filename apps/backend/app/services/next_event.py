@@ -19,7 +19,7 @@ ZONE = ZoneInfo("America/New_York")
 ALL_DAY = timedelta(hours=12)
 CHECK_SECONDS = 3600
 FIRST_CHECK_SECONDS = 120
-TITLE_CHARS = 32
+TITLE_CHARS = 120  # only a safety cap; the video wraps long titles
 MAX_EVENTS = 4
 
 
@@ -32,7 +32,7 @@ def _clean(title: str) -> str:
 
 
 def format_lines(upcoming: list[dict]) -> list[dict]:
-    """[{line, starts}] for the next few timed events, soonest first."""
+    """[{title, details, platform, starts}] for the next few timed events, soonest first."""
     items: list[dict] = []
     for event in upcoming:
         if event["ends_at"] - event["starts_at"] >= ALL_DAY:
@@ -40,7 +40,9 @@ def format_lines(upcoming: list[dict]) -> list[dict]:
         when = event["starts_at"].astimezone(ZONE)
         stamp = f"{when:%a, %b} {when.day} · {when.hour % 12 or 12}:{when:%M %p} ET"
         items.append({
-            "line": f"{_clean(event['title'])}  ·  {stamp}",
+            "title": _clean(event["title"]),
+            "details": "  ·  ".join(filter(None, [_clean(event.get("group") or ""), stamp])),
+            "platform": _clean(event.get("platform") or "") or "VRChat",
             "starts": event["starts_at"].isoformat(),
         })
         if len(items) == MAX_EVENTS:
