@@ -10,6 +10,7 @@ All notable changes to this project are documented here.
 
 - Player limit on the endless link (`MAX_SEATS`, 100) with a "This listening room is full" card; "42 of 100" on the channel page and in Admin → Reports
 
+- The WavePalace logo replaces the text wordmark on VRChat videos
 - VRChat video event card: full title (two lines), group name, and a heading naming the platform ("UPCOMING VRCHAT EVENT"; a calendar source may set `platform`)
 - Fixed: seat count stayed at 0
 
