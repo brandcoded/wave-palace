@@ -72,6 +72,8 @@ class Channel(BaseModel):
     # video. Plain str (not Literal) so new templates can be added to the
     # renderer registry without a schema migration.
     renderer_template: str = Field(default="split-screen")
+    hostImageUrl: str | None = None  # see-through picture on the VRChat video
+    hostImageStyle: str = "waist"    # waist | full | logo
     # Public engagement metrics (populated at read time, not stored)
     follower_count: int = 0
     listener_count: int = 0

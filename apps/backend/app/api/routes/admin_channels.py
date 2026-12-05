@@ -6,7 +6,7 @@ import asyncio
 import re
 from typing import Any
 
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, BackgroundTasks, Body, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -84,6 +84,7 @@ _OVERLAY_FIELDS = {
     "title", "hostName", "genre", "mood",
     "visualLoopUrl", "coverImageUrl", "playlist",
     "visualizer_style", "visualizer_theme", "visualizer_backdrop",
+    "hostImageUrl", "hostImageStyle",
 }
 
 
@@ -153,6 +154,8 @@ class ChannelPatchRequest(BaseModel):
     visualizer_backdrop: str | None = None
     renderer_template: str | None = None
     calendarSources: list[dict] | None = None
+    hostImageUrl: str | None = None  # "" removes it
+    hostImageStyle: Literal["waist", "full", "logo"] | None = None
 
 
 def _missing_to_publish(channel: dict, default_cover: str = "") -> list[str]:

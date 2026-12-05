@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here.
 
+## VR video layout and host image
+
+- Title, host, now playing and genre are now the heading at the top; upcoming events moved to the bottom strip.
+- Hosts and admins can upload a see-through host image or group logo, shown on the right behind the text.
+
 ## Queued label and both copy links
 
 - A video waiting its turn shows Queued; the one building shows In progress (channel list and editor).

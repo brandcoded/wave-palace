@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile
@@ -23,8 +25,9 @@ _HOST_VIDEO_MAX_MB = 100  # read into memory on a small server
 _FIELDS = (
     "slug", "title", "description", "genre", "mood", "energy", "theme",
     "coverImageUrl", "visualLoopUrl", "isPublished", "muxOutdated",
+    "hostImageUrl", "hostImageStyle",
 )
-_MEDIA = ("coverImageUrl", "visualLoopUrl")
+_MEDIA = ("coverImageUrl", "visualLoopUrl", "hostImageUrl")
 
 
 class HostChannelPatch(BaseModel):
@@ -38,6 +41,8 @@ class HostChannelPatch(BaseModel):
     theme: list[str] | None = None
     coverImageUrl: str | None = None
     visualLoopUrl: str | None = None
+    hostImageUrl: str | None = None
+    hostImageStyle: Literal["waist", "full", "logo"] | None = None
 
 
 async def _view(raw: dict, service: ChannelService, options) -> dict:
@@ -109,6 +114,11 @@ async def update_channel(
 @router.post("/{slug}/upload/image", dependencies=[Depends(_editable)])
 async def upload_image(file: UploadFile, r2=Depends(get_r2_repository)) -> dict:
     return await admin_uploads.upload_image(file, {}, r2)
+
+
+@router.post("/{slug}/upload/host-image", dependencies=[Depends(_editable)])
+async def upload_host_image(file: UploadFile, r2=Depends(get_r2_repository)) -> dict:
+    return await admin_uploads.upload_host_image(file, {}, r2)
 
 
 @router.post("/{slug}/upload/video", dependencies=[Depends(_editable)])

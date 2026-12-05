@@ -29,7 +29,7 @@ from app.core.config import get_settings
 from app.repositories.channel_repository import ChannelRepository
 from app.repositories.r2_repository import R2Repository
 from app.schemas.sponsor import Sponsor, sponsor_is_live
-from app.services import emoji_text, endless_stream
+from app.services import emoji_text, endless_stream, host_image
 from app.services.next_event import current_events, stored_events
 
 logger = logging.getLogger("wavepalace.mux")
@@ -102,6 +102,10 @@ def _fit(text: str, width: int, size: int, min_size: int | None = None) -> tuple
     return text, size
 
 
+_EVENT_EVERY = 45  # seconds from one appearance to the next
+_EVENT_SHOWN = 12  # seconds on screen, including a 1 s fade each way
+
+
 def _line(emoji_lines, text, x, y, size, font, alpha, drawtext: str) -> list[str]:
     """The drawtext filter, or nothing when the line is painted for its emoji."""
     if emoji_lines is None or not emoji_text.has_emoji(text):
@@ -120,6 +124,13 @@ def _with_emoji(chain: str, lines: list[dict], folder: Path) -> str:
     return f"{chain},null[txt];movie=filename='{path}'[emo];[txt][emo]overlay=0:0,format=yuv420p"
 
 
+def _with_host(text_chain: str, picture: Path) -> str:
+    """Put the host's picture under the text."""
+    path = str(picture).replace("\\", "/").replace("'", r"\'").replace(":", r"\:")
+    chain = f"null[hb];movie=filename='{path}'[hst];[hb][hst]overlay=0:0,format=yuv420p"
+    return f"{chain},{text_chain}" if text_chain else chain
+
+
 def _drawtext_overlay(
     title: str,
     host_name: str,
@@ -134,15 +145,11 @@ def _drawtext_overlay(
     emoji_lines: list[dict] | None = None,
 ) -> str:
     """Return a comma-joined FFmpeg filter chain that burns channel info and
-    per-track now-playing text into the bottom portion of a 1280×720 frame.
+    group events into a 1280x720 frame.
 
-    Layout (bottom band, y=520–720):
-      Row 1 (y=528): Channel title — static
-      Row 2 (y=578): Hosted by … — static
-      Row 3 left (y=618): Artist — Track — time-windowed per track
-      Row 3 right (y=618): genre · mood — static
-      Row 4 left (y=648): Sponsor text — static (optional)
-      Row 4 right (y=660): Follow this channel · …/followme · code LNPROJ — time-windowed per track
+    Top left, under the wordmark (the main heading): title, host, now playing,
+    genre and mood. Bottom strip (y=511-720): upcoming events, one after
+    another, then the sponsor (left) and the follow code (right).
 
     Returns an empty string when the font file is not present so the mux still
     succeeds without text overlay.
@@ -161,27 +168,31 @@ def _drawtext_overlay(
 
     full_width = 1280 - 2 * SAFE_X
     title, title_size = _fit(title, full_width, 40, 28)
+    host_line = _fit(f"Hosted by {host_name}", full_width, 26)[0]
+    genre_line = _fit(" · ".join(p for p in (genre, mood) if p), 560, 18, 14)[0]
     t = _escape_drawtext(title)
-    h = _escape_drawtext(_fit(f"Hosted by {host_name}", full_width, 26)[0])
-    gm = _escape_drawtext(_fit(" · ".join(p for p in (genre, mood) if p), 380, 22, 16)[0])
+    h = _escape_drawtext(host_line)
+    gm = _escape_drawtext(genre_line)
 
     shadow = "shadowx=1:shadowy=1:shadowcolor=black@0.80"
+
+    # A soft panel behind the heading, only as wide as its longest line.
+    longest = max(len(title) * title_size, len(host_line) * 26, len(genre_line) * 18)
+    panel = min(int(longest * 0.62) + 32, full_width + 32)
 
     parts = [
         # Dark band from just under the frame's rule line (y=510) to the bottom.
         "drawbox=x=0:y=511:w=1280:h=209:color=black@0.50:t=fill",  # meets the frame's rule
-        # Row 1: channel title.
+        f"drawbox=x={SAFE_X - 16}:y=96:w={panel}:h=148:color=black@0.40:t=fill",
         *_line(
-            emoji_lines, title, SAFE_X, 528, title_size, bold, 255,
-            f"drawtext=fontfile={bold}:text={t}:x={SAFE_X}:y=528:fontsize={title_size}:fontcolor=white:{shadow}",
+            emoji_lines, title, SAFE_X, 104, title_size, bold, 255,
+            f"drawtext=fontfile={bold}:text={t}:x={SAFE_X}:y=104:fontsize={title_size}:fontcolor=white:{shadow}",
         ),
-        # Row 2: host credit.
         *_line(
-            emoji_lines, _fit(f"Hosted by {host_name}", full_width, 26)[0], SAFE_X, 578, 26, fp, 204,
-            f"drawtext=fontfile={fp}:text={h}:x={SAFE_X}:y=578:fontsize=26:fontcolor=white@0.80:{shadow}",
+            emoji_lines, host_line, SAFE_X, 154, 26, fp, 204,
+            f"drawtext=fontfile={fp}:text={h}:x={SAFE_X}:y=154:fontsize=26:fontcolor=white@0.80:{shadow}",
         ),
-        # Row 3 right: genre · mood pill — always visible.
-        f"drawtext=fontfile={fp}:text={gm}:x=w-tw-{SAFE_X}:y=618:fontsize=22:fontcolor=white@0.70:{shadow}",
+        f"drawtext=fontfile={fp}:text={gm}:x={SAFE_X}:y=218:fontsize=18:fontcolor=white@0.70:{shadow}",
     ]
 
     # Row 4 left: sponsor lower-third — small, low-opacity.
@@ -191,7 +202,7 @@ def _drawtext_overlay(
             f"drawtext=fontfile={fp}:text={s}:x={SAFE_X}:y=648:fontsize=18:fontcolor=white@0.55:{shadow}"
         )
 
-    # Row 3 left: per-track now-playing — one entry per track, time-windowed.
+    # Per-track now-playing — one entry per track, time-windowed.
     for start, end, track_title, track_artist in track_times:
         if not track_title and not track_artist:
             continue
@@ -201,7 +212,7 @@ def _drawtext_overlay(
         parts.append(
             f"drawtext=fontfile={fp}:text={now_playing}"
             f":enable='between(t,{start:.3f},{end:.3f})'"
-            f":x={SAFE_X}:y=618:fontsize={size}:fontcolor=white@0.90:{shadow}"
+            f":x={SAFE_X}:y=188:fontsize={size}:fontcolor=white@0.90:{shadow}"
         )
 
     # Row 4 right: per-track "Follow this channel · …/followme · code CODE" — bold, right-aligned, time-windowed.
@@ -213,10 +224,11 @@ def _drawtext_overlay(
             f":x=w-tw-{SAFE_X}:y=660:fontsize=18:fontcolor=white@0.90:{shadow}"
         )
 
-    # Top left, under the frame wordmark: group events on the same left edge as the titles.
+    # Bottom strip: group events, always showing, taking turns.
     parts += _event_filters(
-        event_lines, event_dir, 1280 - 2 * SAFE_X, 24, 18,
-        bold, str(SAFE_X), SAFE_Y + 64, "box=1:boxcolor=black@0.50:boxborderw=6",
+        event_lines, event_dir, 820, 22, 16,
+        bold, str(SAFE_X), 526, shadow,
+        every=_EVENT_SHOWN, shown=_EVENT_SHOWN, lead=0,
     )
 
     return ",".join(parts)
@@ -351,9 +363,6 @@ def _drawtext_split_screen(
 # Group events: one at a time, fading in and out
 # ---------------------------------------------------------------------------
 
-_EVENT_EVERY = 45  # seconds from one appearance to the next
-_EVENT_SHOWN = 12  # seconds on screen, including a 1 s fade each way
-
 
 def _wrap(text: str, width: int, size: int, min_size: int) -> tuple[list[str], int]:
     """Up to two lines of *text*, shrinking before anything is trimmed."""
@@ -371,17 +380,20 @@ def _wrap(text: str, width: int, size: int, min_size: int) -> tuple[list[str], i
 def _event_filters(
     events: list[dict], event_dir: str, width: int, size: int, min_size: int,
     font: str, x: str, y: int, style: str,
+    every: int = _EVENT_EVERY, shown: int = _EVENT_SHOWN, lead: int = 5,
 ) -> list[str]:
     """A card per event in turn: platform heading, title, then group and date."""
     if not events or not event_dir:
         return []
-    cycle = _EVENT_EVERY * len(events)
+    cycle = every * len(events)
     filters = []
     for i, event in enumerate(events):
-        start = 5 + i * _EVENT_EVERY
+        start = lead + i * every
         at = f"mod(t,{cycle})"
-        alpha = f"max(0,min(1,min({at}-{start},{start + _EVENT_SHOWN}-{at})))"
-        timing = f":alpha='{alpha}':enable='between({at},{start},{start + _EVENT_SHOWN})'"
+        alpha = f"max(0,min(1,min({at}-{start},{start + shown}-{at})))"
+        timing = f":alpha='{alpha}':enable='between({at},{start},{start + shown})'"
+        if len(events) == 1 and every == shown:
+            timing = ""  # nothing to take turns with: leave it up
         shared = f"fontfile={font}:x={x}:{style}{timing}"
 
         # "line" is what builds made before titles and details were separate.
@@ -1037,6 +1049,17 @@ class MuxService:
                 if is_split
                 else _drawtext_overlay(**common_kw)
             )
+
+            # Order on screen: background, frame, host picture, then all text.
+            host_url = str(channel.get("hostImageUrl") or "")
+            if host_url:
+                try:
+                    original, layer = tmp_path / "host_original", tmp_path / "host.png"
+                    await asyncio.to_thread(_download, host_url, original)
+                    host_image.render(original.read_bytes(), channel.get("hostImageStyle") or "waist", layer)
+                    text_overlay = _with_host(text_overlay, layer)
+                except Exception:  # noqa: BLE001 - the video is still worth making
+                    logger.exception("HOST IMAGE FAILED for '%s'", slug)
 
             text_overlay = _with_frame(text_overlay, is_split)
             if emoji_text.EMOJI_FONT.exists():

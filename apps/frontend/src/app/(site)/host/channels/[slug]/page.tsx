@@ -7,6 +7,7 @@ import { ChannelLinks } from "@/presentation/components/ChannelLinks";
 import { Loader2 } from "lucide-react";
 import { GlassPanel } from "@/presentation/components/GlassPanel";
 import { CoverPicker } from "@/features/admin/components/CoverPicker";
+import { HostImagePicker } from "@/features/admin/components/HostImagePicker";
 import { hostApi, TAG_FIELDS, type HostChannel, type HostView, type TagField } from "@/features/host/hostApi";
 
 const INPUT =
@@ -76,6 +77,8 @@ export default function HostChannelPage() {
         theme: f.theme ?? [],
         coverImageUrl: f.coverImageUrl ?? "",
         visualLoopUrl: f.visualLoopUrl ?? "",
+        hostImageUrl: f.hostImageUrl ?? "",
+        hostImageStyle: f.hostImageStyle ?? undefined,
       });
       setView(next);
       setForm(next.channel);
@@ -144,6 +147,16 @@ export default function HostChannelPage() {
               </div>
             </div>
           ))}
+        </GlassPanel>
+
+        <GlassPanel className="p-5">
+          <HostImagePicker
+            value={form.hostImageUrl ?? ""}
+            style={form.hostImageStyle ?? "waist"}
+            upload={api.uploadHostImage}
+            onChange={(url) => set("hostImageUrl", url)}
+            onStyle={(style) => set("hostImageStyle", style)}
+          />
         </GlassPanel>
 
         <GlassPanel className="flex flex-col gap-3 p-5">

@@ -34,6 +34,8 @@ export interface Channel {
   energy: string[];
   theme: string[];
   hostName: string;
+  hostImageUrl?: string | null;
+  hostImageStyle?: "waist" | "full" | "logo";
   coverImageUrl: string;
   visualLoopUrl?: string | null;
   audioUrl: string;

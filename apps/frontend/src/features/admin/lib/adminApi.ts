@@ -276,6 +276,7 @@ async function uploadFile(endpoint: string, file: File): Promise<{ url: string }
 }
 
 export const uploadImage = (file: File) => uploadFile("/api/admin/upload/image", file);
+export const uploadHostImage = (file: File) => uploadFile("/api/admin/upload/host-image", file);
 export const uploadVideo = (file: File) => uploadFile("/api/admin/upload/video", file);
 export const uploadAudio = (file: File) => uploadFile("/api/admin/upload/audio", file);
 

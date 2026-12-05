@@ -48,6 +48,16 @@ def _process_image(data: bytes) -> bytes:
     return output.getvalue()
 
 
+def _process_cutout(data: bytes) -> bytes:
+    """Like _process_image, but keeps the see-through background."""
+    img = Image.open(io.BytesIO(data)).convert("RGBA")
+    img = img.crop(img.getbbox() or (0, 0, *img.size))
+    img.thumbnail((1080, 1080), Image.LANCZOS)
+    output = io.BytesIO()
+    img.save(output, format="WebP", quality=90)
+    return output.getvalue()
+
+
 def _check_type(content_type: str | None, allowed: set[str]) -> None:
     if content_type not in allowed:
         raise HTTPException(
@@ -102,6 +112,24 @@ async def upload_image(
     processed = _process_image(data)
     r2_key = f"media/images/{uuid.uuid4()}.webp"
     url = r2.upload_bytes(processed, r2_key, "image/webp")
+    return {"url": url}
+
+
+@router.post("/host-image")
+async def upload_host_image(
+    file: UploadFile,
+    _: dict = Depends(get_current_admin),
+    r2: R2Repository = Depends(get_r2_repository),
+) -> dict:
+    _check_type(file.content_type, {"image/png", "image/webp"})
+    data = await file.read(_IMAGE_MAX_MB * 1024 * 1024 + 1)
+    if len(data) > _IMAGE_MAX_MB * 1024 * 1024:
+        raise HTTPException(status_code=413, detail=f"File exceeds {_IMAGE_MAX_MB} MB limit.")
+    try:
+        processed = _process_cutout(data)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=422, detail="That file is not a readable picture.") from exc
+    url = r2.upload_bytes(processed, f"media/images/{uuid.uuid4()}.webp", "image/webp")
     return {"url": url}
 
 

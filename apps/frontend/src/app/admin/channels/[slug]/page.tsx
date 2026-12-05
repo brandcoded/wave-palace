@@ -24,6 +24,7 @@ import {
   updateChannel,
   deleteChannel,
   uploadImage,
+  uploadHostImage,
   uploadVideo,
   uploadAudio,
   muxChannel,
@@ -49,6 +50,7 @@ import type { TrackItem } from "@/features/channels/types/channel";
 import { GripVertical, Trash2, Plus, Loader2, CheckCircle, AlertTriangle, XCircle, AlertCircle } from "lucide-react";
 import Link from "next/link";
 import { CoverPicker } from "@/features/admin/components/CoverPicker";
+import { HostImagePicker } from "@/features/admin/components/HostImagePicker";
 import { CalendarSources } from "@/features/admin/components/CalendarSources";
 
 const EDITOR_TABS = [
@@ -745,6 +747,13 @@ export default function ChannelEditPage() {
             <Field label="Title" name="title" form={form} setField={setField} />
             <Field label="Host name" name="hostName" form={form} setField={setField} />
           </div>
+          <HostImagePicker
+            value={form.hostImageUrl ?? ""}
+            style={form.hostImageStyle ?? "waist"}
+            upload={uploadHostImage}
+            onChange={(url) => setField("hostImageUrl", url)}
+            onStyle={(style) => setField("hostImageStyle", style)}
+          />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <MultiSelectChips
               label="Genre"

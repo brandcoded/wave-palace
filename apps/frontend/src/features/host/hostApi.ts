@@ -14,6 +14,8 @@ export type HostChannel = Record<TagField, string[]> & {
   muxOutdated: boolean;
   canEdit: boolean;
   streamLink: string;
+  hostImageUrl: string | null;
+  hostImageStyle: "waist" | "full" | "logo" | null;
 };
 
 export type HostView = {
@@ -48,6 +50,7 @@ export const hostApi = (slug: string) => ({
   load: () => call<HostView>(slug),
   save: (patch: Partial<HostChannel>) => call<HostView>(slug, json("PATCH", patch)),
   uploadImage: (f: File) => call<{ url: string }>(`${slug}/upload/image`, file(f)),
+  uploadHostImage: (f: File) => call<{ url: string }>(`${slug}/upload/host-image`, file(f)),
   uploadVideo: (f: File) => call<{ url: string }>(`${slug}/upload/video`, file(f)),
   frame: (videoUrl: string, seconds: number) =>
     call<{ url: string }>(`${slug}/upload/video-frame`, json("POST", { videoUrl, seconds })),

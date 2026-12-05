@@ -1186,3 +1186,9 @@ A default cover counts towards the "cover image" publishing rule.
 
 `GET /api/mux/queue` → `{"building": [slug], "waiting": [slug]}`.
 `GET /api/channels/{slug}/mux/status` may return `state: "queued"`.
+
+## Host image
+
+`POST /api/admin/upload/host-image` and `POST /api/host/channels/{slug}/upload/host-image`
+(PNG or WebP, transparency kept) → `{"url"}`. Channel fields: `hostImageUrl` ("" removes),
+`hostImageStyle`: `waist` | `full` | `logo`.
