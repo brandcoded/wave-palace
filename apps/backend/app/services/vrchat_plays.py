@@ -21,7 +21,7 @@ logger = logging.getLogger("wavepalace.vrchat_plays")
 _REPEAT_SECONDS = 600
 
 ENDLESS_WORKER = "https://wavepalace-hls-test.brandcodedllc.workers.dev"
-ENDLESS_PUBLIC = "https://wavepalace.live"
+ENDLESS_PUBLIC = "https://play.wavepalace.live"
 # Had pieces before channels recorded `endlessAt`.
 _ALREADY_ENDLESS = {"late-night-house"}
 

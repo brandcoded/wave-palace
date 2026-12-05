@@ -71,6 +71,7 @@ export interface AdminChannel extends Channel {
   playCount: number;
   owner_ids?: string[];
   auto_publish?: boolean;
+  streamLink?: string;
 }
 
 export interface SubmissionOptions {

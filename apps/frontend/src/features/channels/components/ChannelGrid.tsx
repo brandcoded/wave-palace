@@ -3,10 +3,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Loader2, SearchX } from "lucide-react";
 import { getChannels } from "@/features/channels/lib/channelApi";
+import { getSubmissionOptions } from "@/features/submissions/lib/submissionApi";
 import type { Channel } from "@/features/channels/types/channel";
 import { ChannelCard } from "./ChannelCard";
 import { ChannelFilters, type FilterGroup } from "./ChannelFilters";
 
+// Shown until the lists managed in Admin → Settings → Options arrive.
 const FILTER_GROUPS: FilterGroup[] = [
   { key: "genre", label: "Genre", options: ["House", "Afro House", "Electronic"] },
   { key: "mood", label: "Mood", options: ["Late Night", "Warm", "Dark"] },
@@ -20,6 +22,16 @@ export function ChannelGrid() {
   const [channels, setChannels] = useState<Channel[]>([]);
   const [status, setStatus] = useState<Status>("loading");
   const [active, setActive] = useState<Record<string, string | undefined>>({});
+
+  const [groups, setGroups] = useState(FILTER_GROUPS);
+
+  useEffect(() => {
+    getSubmissionOptions()
+      .then((options) =>
+        setGroups(FILTER_GROUPS.map((group) => ({ ...group, options: options[group.key] ?? group.options })))
+      )
+      .catch(() => {}); // keep the built-in lists
+  }, []);
 
   const filters = useMemo(
     () => ({
@@ -75,7 +87,7 @@ export function ChannelGrid() {
 
   return (
     <div className="flex flex-col gap-8">
-      <ChannelFilters groups={FILTER_GROUPS} active={active} onChange={handleChange} />
+      <ChannelFilters groups={groups} active={active} onChange={handleChange} />
 
       {status === "loading" && (
         <div className="flex items-center justify-center gap-2 py-20 text-white/50">

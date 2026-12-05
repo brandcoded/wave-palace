@@ -1172,3 +1172,12 @@ published without a cover image and a song, or a live channel would lose one. `c
 - `POST /api/admin/upload/video-frame` `{videoUrl, seconds}` → `{url}` — `videoUrl` must be on our media storage
 
 A default cover counts towards the "cover image" publishing rule.
+
+## Host channel editing (channel owner, admin or music director)
+
+- `GET /api/host/channels/{slug}` → `{channel, options, defaultCover}`
+- `PATCH /api/host/channels/{slug}` — title, description, genre, mood, energy, theme, coverImageUrl, visualLoopUrl only
+- `POST /api/host/channels/{slug}/upload/{image|video|video-frame}` — video limit 100 MB
+- Channels with `auto_publish: false` are read-only to hosts
+
+- `POST /api/vrchat/stream-open` `{channel, ip}` — header `x-stats-key`; sent by the streaming Worker to count a play on `play.wavepalace.live`

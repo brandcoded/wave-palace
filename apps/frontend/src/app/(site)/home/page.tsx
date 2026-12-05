@@ -468,7 +468,7 @@ export default function HomePage() {
               {ownedChannels.map((c) => (
                 <Link
                   key={c.slug}
-                  href={`/admin/channels/${c.slug}`}
+                  href={`/host/channels/${c.slug}`}
                   className="group flex items-center gap-3 rounded-2xl border border-white/8 bg-white/3 px-4 py-3 transition hover:border-wave-500/30 hover:bg-white/6"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}

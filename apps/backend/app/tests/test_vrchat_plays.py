@@ -39,4 +39,4 @@ def test_public_link_changes_only_when_counting_is_on(monkeypatch):
     doc = SeedChannelRepository()._channels[0]
     assert ChannelService.to_public(doc).vrchatPlaybackUrl == doc["vrchatPlaybackUrl"]
     monkeypatch.setenv("VRCHAT_PLAY_COUNT_BASE_URL", "https://api.example.test/")
-    assert ChannelService.to_public(doc).vrchatPlaybackUrl == f"https://wavepalace.live/{doc['slug']}.m3u8"  # has pieces
+    assert ChannelService.to_public(doc).vrchatPlaybackUrl == f"https://play.wavepalace.live/{doc['slug']}.m3u8"  # has pieces

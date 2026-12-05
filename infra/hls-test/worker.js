@@ -39,6 +39,14 @@ export const sequenceAt = (set, t) => set.base + position(set.durations, t) - po
 // Which piece of the loop a sequence number stands for, counted from time zero.
 const place = (set, seq) => seq - set.base + position(set.durations, set.uploaded);
 
+// When a sequence number first becomes current.
+export function startsAt(set, seq) {
+  const count = set.durations.length;
+  const p = place(set, seq);
+  const total = set.durations.reduce((sum, d) => sum + d, 0);
+  return Math.floor(p / count) * total + set.durations.slice(0, p % count).reduce((sum, d) => sum + d, 0);
+}
+
 // A player resets its timing at the first piece of a set and at each loop restart.
 const isReset = (set, seq) => seq === set.base || (seq > set.base && place(set, seq) % set.durations.length === 0);
 
@@ -105,7 +113,6 @@ export async function sign(key, seq, expires) {
 export async function livePlaylist(segments, set, key, now, scope = "", query = "") {
   const current = sequenceAt(set, now);
   const first = Math.max(0, current - WINDOW + 1);
-  const expires = Math.floor(now) + TOKEN_SECONDS;
   const lines = [
     "#EXTM3U",
     "#EXT-X-VERSION:3",
@@ -116,6 +123,9 @@ export async function livePlaylist(segments, set, key, now, scope = "", query = 
   ];
   for (let seq = first; seq <= current; seq++) {
     if (isReset(set, seq)) lines.push("#EXT-X-DISCONTINUITY");
+    // A piece keeps one address for as long as it is listed: Apple players
+    // (Safari, iOS) stall if the address changes between refreshes.
+    const expires = Math.ceil(startsAt(set, seq)) + TOKEN_SECONDS;
     const token = await sign(key, `${scope}${seq}`, expires);
     lines.push(`#EXTINF:${segments[place(set, seq) % segments.length].duration.toFixed(3)},`, `s/${seq}.ts?e=${expires}${query}&t=${token}`);
   }
@@ -197,6 +207,21 @@ async function report(env, seconds) {
   if (answer && !answer.ok) console.error("Report refused", answer.status);
 }
 
+// Players given the play. address never pass through the app, so say they came.
+// (Older links go through the app, which counts them and sends them elsewhere.)
+export const PUBLIC_HOST = "play.wavepalace.live";
+
+function reportOpen(env, ctx, url, ip) {
+  if (url.hostname !== PUBLIC_HOST || !env.STATS_URL || !env.STATS_KEY || !ctx) return;
+  ctx.waitUntil(
+    fetch(env.STATS_URL.replace(/stream-stats$/, "stream-open"), {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-stats-key": env.STATS_KEY },
+      body: JSON.stringify({ channel: env.CHANNEL, ip }),
+    }).catch((error) => console.error("Could not report an open", error)),
+  );
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -225,6 +250,7 @@ export default {
     }
     // No seat list for a name with nothing behind it.
     if (entry && !seated && channel !== home && !(await currentBuild(env))) return refuse(404, "Not found");
+    if (entry && !seated && request.method === "GET") reportOpen(env, ctx, url, ip);
     if (!piece && capacity(env)) {
       if (!seated) return playlist(await seatLink(env, scope, query));
       const id = url.searchParams.get("seat");

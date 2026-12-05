@@ -124,3 +124,22 @@ assert.ok(other.includes("&c=d"));
 assert.match(await (await get(other)).text(), /^d\//);
 assert.equal((await get(other.replace("&c=d", ""))).status, 403);
 console.log("ok");
+
+// A listed piece keeps the same address on every refresh (Safari needs this).
+{
+  const { livePlaylist, nextSet } = await import("./worker.js");
+  const assert = (await import("node:assert")).strict;
+  const segments = Array.from({ length: 20 }, (_, i) => ({ name: `s${i}.ts`, duration: 10 }));
+  const set = nextSet(null, segments.map((s) => s.duration), 1000);
+  const uris = async (t) => (await livePlaylist(segments, set, "k", t)).split("\n").filter((l) => l.startsWith("s/"));
+  const before = await uris(2003);
+  for (const later of [2004.5, 2011, 2033]) {
+    for (const uri of await uris(later)) {
+      const same = before.find((u) => u.split("?")[0] === uri.split("?")[0]);
+      if (same) assert.equal(uri, same);
+    }
+  }
+  const expiry = Number(new URL(before.at(-1), "https://x/").searchParams.get("e"));
+  assert.ok(expiry >= 2003 + 100 && expiry <= 2003 + 130);
+  console.log("stable addresses ok");
+}

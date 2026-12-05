@@ -2,6 +2,8 @@ name = "wavepalace-hls-test"
 main = "worker.js"
 compatibility_date = "2026-01-01"
 workers_dev = true
+# The address people are given. The workers.dev one keeps working.
+routes = [{ pattern = "play.wavepalace.live", custom_domain = true }]
 
 [vars]
 CHANNEL = "late-night-house"

@@ -27,6 +27,7 @@ from app.services.calendar_sources import normalize_calendar_sources
 from app.services.channel_service import ChannelService
 from app.services.mux_service import MuxService
 from app.services.notification_delivery_service import NotificationDeliveryService
+from app.services.stream_link import with_stream_link
 from app.services.url_validator import URLCheckResult, validate_urls
 from app.services.vrchat_link import follower_vrchat_url, normalize_live_stream_url
 
@@ -186,7 +187,7 @@ async def list_all_channels(
     _: dict = Depends(get_current_admin),
     service: ChannelService = Depends(get_channel_service),
 ) -> list[dict]:
-    return await service.list_all()
+    return [with_stream_link(c) for c in await service.list_all()]
 
 
 @router.post("", response_model=dict, status_code=201)

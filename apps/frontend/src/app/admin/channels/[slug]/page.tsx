@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { CopyLinkButton } from "@/presentation/components/CopyLinkButton";
 import {
   DndContext,
   closestCenter,
@@ -875,12 +876,11 @@ export default function ChannelEditPage() {
             </button>
             {!muxing && muxStatus && <span className="text-xs text-white/50">{muxStatus}</span>}
           </div>
-          {form.vrchatPlaybackUrl && (
-            <p className="truncate text-xs text-white/30">
-              {form.endlessAt || slug === "late-night-house"
-                ? `https://wavepalace.live/${slug}.m3u8`
-                : (form.vrchatPlaybackUrl as string)}
-            </p>
+          {(form.streamLink ?? channel?.streamLink) && (
+            <div className="flex items-center gap-3">
+              <p className="min-w-0 truncate text-xs text-white/50">{form.streamLink ?? channel?.streamLink}</p>
+              <CopyLinkButton url={(form.streamLink ?? channel?.streamLink) as string} />
+            </div>
           )}
         </section>
 

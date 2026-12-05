@@ -6,6 +6,7 @@ suite runs without network access, ffmpeg binary, or R2 credentials.
 
 from __future__ import annotations
 
+import asyncio
 import time
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -498,3 +499,28 @@ def test_build_video_mux_cmd_viz_theme_honored():
     assert fc_violet != fc_ember
     assert "0xa78bfa" in fc_violet
     assert "0xfb923c" in fc_ember
+
+
+@pytest.mark.asyncio
+async def test_only_one_video_builds_at_a_time():
+    """Two long builds together overran the server's temporary disk."""
+    running, most = 0, 0
+
+    async def build(slug):
+        nonlocal running, most
+        running += 1
+        most = max(most, running)
+        await asyncio.sleep(0.01)
+        running -= 1
+        if slug == "a":
+            raise RuntimeError("boom")  # a failed build must free the queue
+        return slug
+
+    first, second = MuxService(None, None), MuxService(None, None)
+    first._build_channel = second._build_channel = build
+    results = await asyncio.gather(
+        first.mux_channel("a"), second.mux_channel("b"), return_exceptions=True
+    )
+
+    assert most == 1
+    assert isinstance(results[0], RuntimeError) and results[1] == "b"

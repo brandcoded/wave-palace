@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { CopyLinkButton } from "@/presentation/components/CopyLinkButton";
 import { listAdminChannels, updateChannel, bulkSetStreaming } from "@/features/admin/lib/adminApi";
 import type { AdminChannel } from "@/features/admin/types/admin";
 import { Plus, Eye, EyeOff, Loader2, Clock, CheckCircle, XCircle } from "lucide-react";
@@ -219,7 +220,8 @@ export default function AdminChannelsPage() {
                       {ch.isPublished ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
                     </button>
                   </td>
-                  <td className="py-3 pl-2">
+                  <td className="flex items-center justify-end gap-3 py-3 pl-2">
+                    {ch.streamLink && <CopyLinkButton url={ch.streamLink} />}
                     <Link
                       href={`/admin/channels/${ch.slug}`}
                       className="text-xs text-white/30 hover:text-white/60"
@@ -266,6 +268,11 @@ export default function AdminChannelsPage() {
                   {ch.mood?.length > 0 && <span>{Array.isArray(ch.mood) ? ch.mood.join(", ") : ch.mood}</span>}
                   <span>{ch.playCount ?? 0} plays</span>
                 </div>
+                {ch.streamLink && (
+                  <div className="mt-3">
+                    <CopyLinkButton url={ch.streamLink} />
+                  </div>
+                )}
                 <Link
                   href={`/admin/channels/${ch.slug}`}
                   className="mt-3 inline-block text-xs text-white/30 hover:text-white/60 transition"

@@ -2,8 +2,23 @@
 
 All notable changes to this project are documented here.
 
+## Directory filters, copy stream link, overlay gap
+
+- Home page filters now use the lists managed in Admin → Settings → Options.
+- Copy link buttons on the admin channel list, channel editor and host page.
+- The dark band on VR videos now meets the rule line (applies after Update VR Video).
+
+## Fix: server restart during video updates
+
+- Two long videos building together filled the 2 GB temporary disk and restarted the server. Builds now run one at a time; others wait their turn.
+- A download that stalls for 2 minutes now fails instead of holding up later builds.
+
 ## [Unreleased]
 
+- Safari/iOS: the endless link no longer freezes after about a minute (each piece keeps one address).
+- Endless links are now `play.wavepalace.live/<channel>.m3u8`; old links keep working.
+- Emoji in channel title and host name show on VR videos.
+- Hosts can edit their own channel (title, description, tags, cover, video loop) from "Your channels".
 - Cover images: upload one or pick a frame from the video loop on the channel page; a site-wide default under Settings → Options covers channels without one. The New Channel form no longer asks for a cover.
 
 ### Changed

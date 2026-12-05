@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { coverFromVideo, getDefaultCover, uploadImage } from "@/features/admin/lib/adminApi";
 
+const ADMIN_CALLS = { upload: uploadImage, frame: coverFromVideo, fallback: getDefaultCover };
+
 const BUTTON =
   "flex w-fit cursor-pointer items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white/70 transition hover:bg-white/10 disabled:opacity-50";
 
@@ -12,10 +14,12 @@ export function CoverPicker({
   value,
   videoUrl,
   onChange,
+  calls = ADMIN_CALLS,
 }: {
   value: string;
   videoUrl: string;
   onChange: (url: string) => void;
+  calls?: typeof ADMIN_CALLS;
 }) {
   const [fallback, setFallback] = useState("");
   const [picking, setPicking] = useState(false);
@@ -24,8 +28,8 @@ export function CoverPicker({
   const video = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
-    getDefaultCover().then(setFallback).catch(() => {});
-  }, []);
+    calls.fallback().then(setFallback).catch(() => {});
+  }, [calls]);
 
   async function run(task: () => Promise<{ url: string }>) {
     setBusy(true);
@@ -63,7 +67,7 @@ export function CoverPicker({
             onChange={(e) => {
               const file = e.target.files?.[0];
               e.target.value = "";
-              if (file) run(() => uploadImage(file));
+              if (file) run(() => calls.upload(file));
             }}
           />
         </label>
@@ -87,7 +91,7 @@ export function CoverPicker({
             type="button"
             className={BUTTON}
             disabled={busy}
-            onClick={() => run(() => coverFromVideo(videoUrl, video.current?.currentTime ?? 0))}
+            onClick={() => run(() => calls.frame(videoUrl, video.current?.currentTime ?? 0))}
           >
             {busy && <Loader2 className="h-4 w-4 animate-spin" />}
             Use this frame

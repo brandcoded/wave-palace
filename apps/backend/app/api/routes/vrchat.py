@@ -70,11 +70,34 @@ async def vrchat_report(
     return await service.report(*resolve_range(start, end))
 
 
+def _require_stats_key(request: Request) -> None:
+    key = os.getenv("STATS_KEY", "")
+    if not key or not hmac.compare_digest(request.headers.get("x-stats-key", "").encode(), key.encode()):
+        raise HTTPException(status_code=403, detail="Not allowed")
+
+
 class StreamStatsIn(BaseModel):
     channel: str
     seconds: float = Field(gt=0, le=1_000_000)
     seats_taken: int = Field(default=0, ge=0)
     capacity: int = Field(default=0, ge=0)
+
+
+class StreamOpenIn(BaseModel):
+    channel: str
+    ip: str = Field(max_length=64)
+
+
+@router.post("/api/vrchat/stream-open", status_code=204, response_class=Response, response_model=None)
+async def stream_open(
+    body: StreamOpenIn,
+    request: Request,
+    plays: VRChatPlayService = Depends(get_vrchat_play_service),
+) -> None:
+    """A player opened play.wavepalace.live directly; the Worker reports it."""
+    _require_stats_key(request)
+    if await plays.endless_target(body.channel) is not None:
+        await plays.record(body.channel, body.ip, ongoing=True)
 
 
 @router.post("/api/vrchat/stream-stats", status_code=204, response_class=Response, response_model=None)
@@ -85,9 +108,7 @@ async def stream_stats(
     plays: VRChatPlayService = Depends(get_vrchat_play_service),
 ) -> None:
     """Sent by the endless link's Worker, which holds the same STATS_KEY."""
-    key = os.getenv("STATS_KEY", "")
-    if not key or not hmac.compare_digest(request.headers.get("x-stats-key", "").encode(), key.encode()):
-        raise HTTPException(status_code=403, detail="Not allowed")
+    _require_stats_key(request)
     if await plays.endless_target(body.channel) is None:
         raise HTTPException(status_code=404, detail="No endless link for this channel")
     await stats.record(body.channel, body.seconds, body.seats_taken, body.capacity)

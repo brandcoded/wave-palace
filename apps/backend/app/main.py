@@ -15,7 +15,7 @@ from app.api.routes import codes, follows, auth_discord, admin_codes
 from app.api.routes import takedowns
 from app.api.routes import admin_analytics
 from app.api.routes import auth_user, admin_users
-from app.api.routes import host_invites
+from app.api.routes import host_channels, host_invites
 from app.api.routes import me as me_routes
 from app.api.routes import admin_notifications
 from app.api.routes import metrics
@@ -90,6 +90,7 @@ app.include_router(admin_users.router)
 
 # Slice 11 — Host Onboarding & Ownership
 app.include_router(host_invites.router)
+app.include_router(host_channels.router)
 
 # Slice 12 — Logged-In Dashboard
 app.include_router(me_routes.router)

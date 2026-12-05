@@ -28,7 +28,7 @@ from app.core.config import get_settings
 from app.repositories.channel_repository import ChannelRepository
 from app.repositories.r2_repository import R2Repository
 from app.schemas.sponsor import Sponsor, sponsor_is_live
-from app.services import endless_stream
+from app.services import emoji_text, endless_stream
 from app.services.next_event import current_events, stored_events
 
 logger = logging.getLogger("wavepalace.mux")
@@ -49,6 +49,13 @@ _LOOP_FPS = 15
 # Long DJ mixes (3-4 h) take 20-40 min on shared CPU — use 2-hour ceiling.
 _FFMPEG_TIMEOUT_S = 7200
 
+# One build at a time: the 2 GB temporary disk and 512 MB of memory hold one long
+# video, not two. Every path (button, publish, rebuild all, hourly) waits here.
+_BUILD_LOCK = asyncio.Lock()
+
+# A download that stops sending must fail, or it would hold up every later build.
+_DOWNLOAD_STALL_S = 120
+
 
 # ---------------------------------------------------------------------------
 # Text overlay helpers
@@ -60,6 +67,7 @@ def _escape_drawtext(text: str) -> str:
     Order matters: backslash must be escaped first so later replacements
     don't double-escape it.
     """
+    text = emoji_text.strip_emoji(text)
     text = text.replace("\\", "\\\\")
     text = text.replace("'", "\\'")
     text = text.replace(":", "\\:")
@@ -91,6 +99,24 @@ def _fit(text: str, width: int, size: int, min_size: int | None = None) -> tuple
     return text, size
 
 
+def _line(emoji_lines, text, x, y, size, font, alpha, drawtext: str) -> list[str]:
+    """The drawtext filter, or nothing when the line is painted for its emoji."""
+    if emoji_lines is None or not emoji_text.has_emoji(text):
+        return [drawtext]
+    emoji_lines.append({"text": text, "x": x, "y": y, "size": size, "font": font, "alpha": alpha})
+    return []
+
+
+def _with_emoji(chain: str, lines: list[dict], folder: Path) -> str:
+    """Lay the painted emoji lines over the finished text."""
+    if not lines or not chain:
+        return chain
+    picture = folder / "emoji.png"
+    emoji_text.render_lines(lines, picture)
+    path = str(picture).replace("\\", "/").replace("'", r"\'").replace(":", r"\:")
+    return f"{chain},null[txt];movie=filename='{path}'[emo];[txt][emo]overlay=0:0,format=yuv420p"
+
+
 def _drawtext_overlay(
     title: str,
     host_name: str,
@@ -102,6 +128,7 @@ def _drawtext_overlay(
     track_codes: list[tuple[float, float, str]] = (),
     event_lines: list[dict] = (),
     event_dir: str = "",
+    emoji_lines: list[dict] | None = None,
 ) -> str:
     """Return a comma-joined FFmpeg filter chain that burns channel info and
     per-track now-playing text into the bottom portion of a 1280×720 frame.
@@ -138,12 +165,18 @@ def _drawtext_overlay(
     shadow = "shadowx=1:shadowy=1:shadowcolor=black@0.80"
 
     parts = [
-        # Dark band — 200px tall for 5 text rows.
-        "drawbox=x=0:y=520:w=1280:h=200:color=black@0.50:t=fill",
+        # Dark band from just under the frame's rule line (y=510) to the bottom.
+        "drawbox=x=0:y=511:w=1280:h=209:color=black@0.50:t=fill",  # meets the frame's rule
         # Row 1: channel title.
-        f"drawtext=fontfile={bold}:text={t}:x={SAFE_X}:y=528:fontsize={title_size}:fontcolor=white:{shadow}",
+        *_line(
+            emoji_lines, title, SAFE_X, 528, title_size, bold, 255,
+            f"drawtext=fontfile={bold}:text={t}:x={SAFE_X}:y=528:fontsize={title_size}:fontcolor=white:{shadow}",
+        ),
         # Row 2: host credit.
-        f"drawtext=fontfile={fp}:text={h}:x={SAFE_X}:y=578:fontsize=26:fontcolor=white@0.80:{shadow}",
+        *_line(
+            emoji_lines, _fit(f"Hosted by {host_name}", full_width, 26)[0], SAFE_X, 578, 26, fp, 204,
+            f"drawtext=fontfile={fp}:text={h}:x={SAFE_X}:y=578:fontsize=26:fontcolor=white@0.80:{shadow}",
+        ),
         # Row 3 right: genre · mood pill — always visible.
         f"drawtext=fontfile={fp}:text={gm}:x=w-tw-{SAFE_X}:y=618:fontsize=22:fontcolor=white@0.70:{shadow}",
     ]
@@ -197,6 +230,7 @@ def _drawtext_split_screen(
     track_codes: list[tuple[float, float, str]] = (),
     event_lines: list[dict] = (),
     event_dir: str = "",
+    emoji_lines: list[dict] | None = None,
 ) -> str:
     """Drawtext + drawbox filter chain for the split-screen layout (1280×720).
 
@@ -231,18 +265,24 @@ def _drawtext_split_screen(
 
     parts = [
         # Left panel: bottom scrim (200px tall)
-        f"drawbox=x=0:y=520:w={_SPLIT_LEFT_W}:h=200:color=black@0.72:t=fill",
+        f"drawbox=x=0:y=511:w={_SPLIT_LEFT_W}:h=209:color=black@0.72:t=fill",
         # Panel separator line
         f"drawbox=x={_SPLIT_LEFT_W - 2}:y=0:w=2:h={_SPLIT_FRAME_H}:color=white@0.10:t=fill",
 
         # Left: "CHANNEL" label
         f"drawtext=fontfile={bold}:text=CHANNEL:x={LX}:y=530:fontsize=13:fontcolor=#38e8ff:{shadow}",
         # Left: channel title
-        f"drawtext=fontfile={bold}:text={t}:x={LX}:y=548:fontsize={title_size}:fontcolor=white:{shadow}",
+        *_line(
+            emoji_lines, title, LX, 548, title_size, bold, 255,
+            f"drawtext=fontfile={bold}:text={t}:x={LX}:y=548:fontsize={title_size}:fontcolor=white:{shadow}",
+        ),
         # Left: "HOSTED BY" label
         f"drawtext=fontfile={fp}:text=HOSTED BY:x={LX}:y=592:fontsize=12:fontcolor=#ff5cc8:{shadow}",
         # Left: host name
-        f"drawtext=fontfile={bold}:text={h}:x={LX}:y=608:fontsize={host_size}:fontcolor=white:{shadow}",
+        *_line(
+            emoji_lines, host_name, LX, 608, host_size, bold, 255,
+            f"drawtext=fontfile={bold}:text={h}:x={LX}:y=608:fontsize={host_size}:fontcolor=white:{shadow}",
+        ),
         # Left: tagline
         f"drawtext=fontfile={fp}:text=Curated Vibes · Real Music · Always On"
         f":x={LX}:y=668:fontsize=11:fontcolor=white@0.40:{shadow}",
@@ -837,7 +877,16 @@ class MuxService:
         self._calendar = calendar
 
     async def mux_channel(self, slug: str) -> str:
-        """Mux cover + audio for *slug* and return the public MP4 URL."""
+        """Mux cover + audio for *slug* and return the public MP4 URL.
+
+        Waits for any build already running.
+        """
+        if _BUILD_LOCK.locked():
+            logger.info("Mux for '%s' is waiting for the build in progress", slug)
+        async with _BUILD_LOCK:
+            return await self._build_channel(slug)
+
+    async def _build_channel(self, slug: str) -> str:
         channel = await self._repository.get_by_slug(slug)
         if channel is None:
             raise ValueError(f"Channel not found: {slug}")
@@ -952,7 +1001,9 @@ class MuxService:
                 [e.get("title") or e.get("line") for e in events],
             )
 
+            emoji_lines: list[dict] = []
             common_kw = dict(
+                emoji_lines=emoji_lines,
                 title=_join(channel.get("title", "")),
                 host_name=_join(channel.get("hostName", "")),
                 genre=_join(channel.get("genre", "")),
@@ -971,6 +1022,8 @@ class MuxService:
             )
 
             text_overlay = _with_frame(text_overlay, is_split)
+            if emoji_text.EMOJI_FONT.exists():
+                text_overlay = _with_emoji(text_overlay, emoji_lines, tmp_path)
 
             if cover_path.suffix.lower() in _VIDEO_EXTS:
                 seg_path = tmp_path / "seg.mp4"
@@ -1080,7 +1133,7 @@ def _download(url: str, dest: Path) -> None:
         url,
         headers={"User-Agent": "Mozilla/5.0 (compatible; WavePalace-Mux/1.0)"},
     )
-    with urllib.request.urlopen(req) as resp, open(dest, "wb") as f:  # noqa: S310
+    with urllib.request.urlopen(req, timeout=_DOWNLOAD_STALL_S) as resp, open(dest, "wb") as f:  # noqa: S310
         while chunk := resp.read(8 * 1024 * 1024):  # 8 MB chunks — avoids buffering large files
             f.write(chunk)
 
