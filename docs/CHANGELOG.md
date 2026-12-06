@@ -6,6 +6,8 @@ All notable changes to this project are documented here.
 
 - Title, host, now playing and genre are now the heading at the top; upcoming events moved to the bottom strip.
 - Hosts and admins can upload a see-through host image or group logo, shown on the right behind the text.
+- VR video text uses the Figtree font; smaller title, larger "Hosted by". The host image sits over the top panel and under the bottom strip.
+- Channel editor: a genre, mood, energy or theme that was renamed or removed from the options can now be unticked.
 
 ## Queued label and both copy links
 

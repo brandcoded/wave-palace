@@ -25,6 +25,8 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
+from PIL import ImageFont
+
 from app.core.config import get_settings
 from app.repositories.channel_repository import ChannelRepository
 from app.repositories.r2_repository import R2Repository
@@ -102,6 +104,26 @@ def _fit(text: str, width: int, size: int, min_size: int | None = None) -> tuple
     return text, size
 
 
+_FONT_DIR = Path(__file__).resolve().parents[2] / "assets" / "fonts"
+
+
+def _fonts(regular: Path) -> tuple[str, str, str]:
+    """(title, bold, body) fonts: Figtree, or DejaVu when it is not bundled."""
+    figtree = [_FONT_DIR / f"Figtree-{w}.ttf" for w in ("ExtraBold", "Bold", "Medium")]
+    if all(f.exists() for f in figtree):
+        return tuple(str(f) for f in figtree)
+    bold = regular.parent / "DejaVuSans-Bold.ttf"
+    bold = bold if bold.exists() else regular
+    return str(bold), str(bold), str(regular)
+
+
+def _text_width(text: str, font: str, size: int) -> int:
+    try:
+        return int(ImageFont.truetype(font, size).getlength(emoji_text.strip_emoji(text)))
+    except OSError:
+        return int(len(text) * size * 0.62)
+
+
 _EVENT_EVERY = 45  # seconds from one appearance to the next
 _EVENT_SHOWN = 12  # seconds on screen, including a 1 s fade each way
 
@@ -125,7 +147,7 @@ def _with_emoji(chain: str, lines: list[dict], folder: Path) -> str:
 
 
 def _with_host(text_chain: str, picture: Path) -> str:
-    """Put the host's picture under the text."""
+    """Lay the host's picture over everything drawn so far, under *text_chain*."""
     path = str(picture).replace("\\", "/").replace("'", r"\'").replace(":", r"\:")
     chain = f"null[hb];movie=filename='{path}'[hst];[hb][hst]overlay=0:0,format=yuv420p"
     return f"{chain},{text_chain}" if text_chain else chain
@@ -143,12 +165,14 @@ def _drawtext_overlay(
     event_lines: list[dict] = (),
     event_dir: str = "",
     emoji_lines: list[dict] | None = None,
+    host_picture: Path | None = None,
 ) -> str:
     """Return a comma-joined FFmpeg filter chain that burns channel info and
     group events into a 1280x720 frame.
 
     Top left, under the wordmark (the main heading): title, host, now playing,
-    genre and mood. Bottom strip (y=511-720): upcoming events, one after
+    genre and mood. The host picture sits over the top panel and under the
+    bottom strip. Bottom strip (y=511-720): upcoming events, one after
     another, then the sponsor (left) and the follow code (right).
 
     Returns an empty string when the font file is not present so the mux still
@@ -162,13 +186,11 @@ def _drawtext_overlay(
         logger.warning("Drawtext font not found at %s — overlay skipped", font_path)
         return ""
 
-    bold_candidate = regular.parent / "DejaVuSans-Bold.ttf"
-    bold = str(bold_candidate) if bold_candidate.exists() else str(regular)
-    fp = str(regular)
+    heavy, bold, fp = _fonts(regular)
 
     full_width = 1280 - 2 * SAFE_X
-    title, title_size = _fit(title, full_width, 40, 28)
-    host_line = _fit(f"Hosted by {host_name}", full_width, 26)[0]
+    title, title_size = _fit(title, full_width, 34, 26)
+    host_line, host_size = _fit(f"Hosted by {host_name}", full_width, 32, 24)
     genre_line = _fit(" · ".join(p for p in (genre, mood) if p), 560, 18, 14)[0]
     t = _escape_drawtext(title)
     h = _escape_drawtext(host_line)
@@ -177,22 +199,27 @@ def _drawtext_overlay(
     shadow = "shadowx=1:shadowy=1:shadowcolor=black@0.80"
 
     # A soft panel behind the heading, only as wide as its longest line.
-    longest = max(len(title) * title_size, len(host_line) * 26, len(genre_line) * 18)
-    panel = min(int(longest * 0.62) + 32, full_width + 32)
+    longest = max(
+        _text_width(title, heavy, title_size) + (title_size if emoji_text.has_emoji(title) else 0),
+        _text_width(host_line, fp, host_size),
+        _text_width(genre_line, fp, 18),
+    )
+    panel = min(longest + 32, full_width + 32)
 
     parts = [
+        f"drawbox=x={SAFE_X - 16}:y=96:w={panel}:h=160:color=black@0.40:t=fill",
+        *([_with_host("", host_picture)] if host_picture else []),
         # Dark band from just under the frame's rule line (y=510) to the bottom.
         "drawbox=x=0:y=511:w=1280:h=209:color=black@0.50:t=fill",  # meets the frame's rule
-        f"drawbox=x={SAFE_X - 16}:y=96:w={panel}:h=148:color=black@0.40:t=fill",
         *_line(
-            emoji_lines, title, SAFE_X, 104, title_size, bold, 255,
-            f"drawtext=fontfile={bold}:text={t}:x={SAFE_X}:y=104:fontsize={title_size}:fontcolor=white:{shadow}",
+            emoji_lines, title, SAFE_X, 104, title_size, heavy, 255,
+            f"drawtext=fontfile={heavy}:text={t}:x={SAFE_X}:y=104:fontsize={title_size}:fontcolor=white:{shadow}",
         ),
         *_line(
-            emoji_lines, host_line, SAFE_X, 154, 26, fp, 204,
-            f"drawtext=fontfile={fp}:text={h}:x={SAFE_X}:y=154:fontsize=26:fontcolor=white@0.80:{shadow}",
+            emoji_lines, host_line, SAFE_X, 148, host_size, fp, 204,
+            f"drawtext=fontfile={fp}:text={h}:x={SAFE_X}:y=148:fontsize={host_size}:fontcolor=white@0.80:{shadow}",
         ),
-        f"drawtext=fontfile={fp}:text={gm}:x={SAFE_X}:y=218:fontsize=18:fontcolor=white@0.70:{shadow}",
+        f"drawtext=fontfile={fp}:text={gm}:x={SAFE_X}:y=228:fontsize=18:fontcolor=white@0.70:{shadow}",
     ]
 
     # Row 4 left: sponsor lower-third — small, low-opacity.
@@ -212,7 +239,7 @@ def _drawtext_overlay(
         parts.append(
             f"drawtext=fontfile={fp}:text={now_playing}"
             f":enable='between(t,{start:.3f},{end:.3f})'"
-            f":x={SAFE_X}:y=188:fontsize={size}:fontcolor=white@0.90:{shadow}"
+            f":x={SAFE_X}:y=195:fontsize={size}:fontcolor=white@0.90:{shadow}"
         )
 
     # Row 4 right: per-track "Follow this channel · …/followme · code CODE" — bold, right-aligned, time-windowed.
@@ -260,9 +287,7 @@ def _drawtext_split_screen(
         logger.warning("Drawtext font not found at %s — overlay skipped", font_path)
         return ""
 
-    bold_candidate = regular.parent / "DejaVuSans-Bold.ttf"
-    bold = str(bold_candidate) if bold_candidate.exists() else str(regular)
-    fp = str(regular)
+    _, bold, fp = _fonts(regular)
 
     left_width = _SPLIT_LEFT_W - SAFE_X - 24
     title, title_size = _fit(title, left_width, 32, 20)
@@ -1044,22 +1069,27 @@ class MuxService:
                 event_lines=events,
                 event_dir=str(tmp_path),
             )
-            text_overlay = (
-                _drawtext_split_screen(**common_kw)
-                if is_split
-                else _drawtext_overlay(**common_kw)
-            )
-
-            # Order on screen: background, frame, host picture, then all text.
+            host_layer = None
             host_url = str(channel.get("hostImageUrl") or "")
             if host_url:
                 try:
                     original, layer = tmp_path / "host_original", tmp_path / "host.png"
                     await asyncio.to_thread(_download, host_url, original)
                     host_image.render(original.read_bytes(), channel.get("hostImageStyle") or "waist", layer)
-                    text_overlay = _with_host(text_overlay, layer)
+                    host_layer = layer
                 except Exception:  # noqa: BLE001 - the video is still worth making
                     logger.exception("HOST IMAGE FAILED for '%s'", slug)
+
+            # Order on screen: background, frame, top panel, host picture,
+            # bottom strip, text. Split-screen keeps the picture under it all.
+            if is_split:
+                text_overlay = _drawtext_split_screen(**common_kw)
+                if host_layer:
+                    text_overlay = _with_host(text_overlay, host_layer)
+            else:
+                text_overlay = _drawtext_overlay(**common_kw, host_picture=host_layer)
+                if host_layer and not text_overlay:  # no font: still show the host
+                    text_overlay = _with_host("", host_layer)
 
             text_overlay = _with_frame(text_overlay, is_split)
             if emoji_text.EMOJI_FONT.exists():

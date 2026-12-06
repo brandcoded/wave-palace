@@ -192,7 +192,8 @@ function MultiSelectChips({
     <div className="flex flex-col gap-1.5">
       <label className="text-xs font-medium text-white/50">{label}</label>
       <div className="flex flex-wrap gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-2 min-h-[40px]">
-        {options.map((opt) => {
+        {/* A saved value that left the options list still shows, so it can be removed. */}
+        {[...options, ...value.filter((v) => !options.includes(v))].map((opt) => {
           const selected = value.includes(opt);
           return (
             <button
