@@ -77,6 +77,12 @@ def test_rebuilds_only_when_the_lines_change():
     assert rebuilt(Repo(muxEvents=lines), Calendar([])) == ["a"]  # cancelled
 
 
+def test_a_reworded_title_waits_but_a_moved_event_rebuilds():
+    lines = next_event.format_lines([event()])
+    assert rebuilt(Repo(muxEvents=lines), Calendar([event(title="Party!")])) == []
+    assert rebuilt(Repo(muxEvents=lines), Calendar([event(start=START + timedelta(hours=1))])) == ["a"]
+
+
 def test_never_rebuilds_on_unreadable_calendar_or_unbuilt_video():
     assert rebuilt(Repo(muxEvents=[{"line": "old", "starts": START.isoformat()}]), Calendar([], readable=False)) == []
     assert rebuilt(Repo(muxLastAt=None), Calendar([event()])) == []

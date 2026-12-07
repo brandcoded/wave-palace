@@ -1,7 +1,9 @@
 """The group event lines that fade in and out on a channel's VRChat video.
 
 The video is a finished file, so the line carries a date and time rather than
-"Live now". An hourly check rebuilds the video only when the lines would change.
+"Live now". A daily check rebuilds the video only when an event is added, removed,
+moved or has started; a reworded title waits for the next build. This keeps the
+server's upload bandwidth down.
 """
 
 from __future__ import annotations
@@ -17,8 +19,11 @@ logger = logging.getLogger("wavepalace.next_event")
 ZONE = ZoneInfo("America/New_York")
 # Events this long are standing "open all day" listings, not something to announce.
 ALL_DAY = timedelta(hours=12)
-CHECK_SECONDS = 3600
+CHECK_SECONDS = 24 * 3600
 FIRST_CHECK_SECONDS = 120
+# Render bandwidth is nearly used up: no automatic rebuilds until January.
+# The admin's build buttons still work.
+PAUSED_UNTIL = datetime(2027, 1, 1, tzinfo=ZONE)
 TITLE_CHARS = 120  # only a safety cap; the video wraps long titles
 MAX_EVENTS = 4
 
@@ -70,6 +75,10 @@ def stored_events(channel: dict, now: datetime | None = None) -> list[dict]:
     return [e for e in channel.get("muxEvents") or [] if datetime.fromisoformat(e["starts"]) > now]
 
 
+def _schedule(lines: list[dict]) -> list[tuple]:
+    return [(line.get("starts"), line.get("platform")) for line in lines]
+
+
 async def rebuild_changed(repository, calendar, rebuild) -> list[str]:
     """Rebuild, one at a time, each published video whose line is out of date."""
     rebuilt = []
@@ -79,7 +88,7 @@ async def rebuild_changed(repository, calendar, rebuild) -> list[str]:
             continue
         try:
             current = await current_events(calendar, channel)
-            if current is None or current == (channel.get("muxEvents") or []):
+            if current is None or _schedule(current) == _schedule(channel.get("muxEvents") or []):
                 continue
             if await rebuild(channel["slug"]):
                 rebuilt.append(channel["slug"])
@@ -92,7 +101,8 @@ async def run_forever(repository, calendar, rebuild) -> None:
     await asyncio.sleep(FIRST_CHECK_SECONDS)
     while True:
         try:
-            await rebuild_changed(repository, calendar, rebuild)
+            if datetime.now(timezone.utc) >= PAUSED_UNTIL:
+                await rebuild_changed(repository, calendar, rebuild)
         except Exception:  # noqa: BLE001
             logger.exception("Next-event check failed")
         await asyncio.sleep(CHECK_SECONDS)

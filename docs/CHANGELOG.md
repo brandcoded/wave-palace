@@ -9,6 +9,8 @@ All notable changes to this project are documented here.
 - VR video text uses the Figtree font; smaller title, larger "Hosted by". The host image sits over the top panel and under the bottom strip.
 - Channel editor: a genre, mood, energy or theme that was renamed or removed from the options can now be unticked.
 - The host picture on full-bleed VR videos now sits in front of both dark panels (top and bottom) and behind all the text.
+- Automatic VR video rebuilds are paused until January 1, 2027 (Render bandwidth); the build buttons still work.
+- VR videos check the group calendar once a day instead of hourly, and a reworded event title alone no longer rebuilds them (saves server bandwidth).
 - Upcoming events on VR videos fade in and out again (12 s every 45 s, one after another) instead of staying on screen.
 
 ## Queued label and both copy links
