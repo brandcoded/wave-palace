@@ -141,10 +141,28 @@ class VRChatCalendar:
                         else:
                             logger.info("VRChat calendar %s skipped a row: keys=%s", group_id, sorted(row)[:20])
                     logger.info("VRChat calendar %s: %d rows, %d events", group_id, len(rows or []), len(events))
+                    if len(rows or []) < 3:  # only a short list needs explaining
+                        await self._diagnose(group_id, body)
                     self._groups[group_id] = (time.time(), events)
             except (httpx.HTTPError, ValueError, AttributeError):
                 self.state = "unavailable"
                 self._retry_after = time.time() + CACHE_SECONDS
+
+    async def _diagnose(self, group_id: str, body: object) -> None:
+        """Temporary: log what else VRChat knows about a group whose list looks short."""
+        try:
+            if isinstance(body, dict):
+                logger.info("VRChat calendar %s body: %s", group_id,
+                            {k: (v if not isinstance(v, list) else f"{len(v)} items") for k, v in body.items()})
+            today = datetime.now(timezone.utc).strftime("%Y-%m-%dT00:00:00Z")
+            for label, params in (("from-today", {"n": 60, "date": today}), ("from-offset", {"n": 60, "offset": 0, "upcomingOnly": "true"})):
+                res = await self._client.get(f"{API}/calendar/{group_id}", params=params)
+                data = res.json() if res.status_code == 200 else {}
+                rows = data.get("results") if isinstance(data, dict) else data
+                logger.info("VRChat calendar %s %s: status %s, %s", group_id, label, res.status_code,
+                            [(r.get("title"), r.get("startsAt"), r.get("accessType")) for r in rows or []])
+        except Exception:  # noqa: BLE001 - diagnostics must never break a refresh
+            logger.exception("VRChat calendar diagnostic failed")
 
     async def _sign_in(self) -> bool:
         if time.time() < self._retry_after:
