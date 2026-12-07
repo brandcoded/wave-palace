@@ -527,3 +527,32 @@ export async function coverFromVideo(videoUrl: string, seconds: number): Promise
   if (!res.ok) throw new Error((await res.json().catch(() => null))?.detail ?? "Could not use that frame");
   return res.json();
 }
+
+// ------------------------------------------------------------------
+// VR video builds
+// ------------------------------------------------------------------
+
+export interface VideoBuildSettings {
+  enabled: boolean;
+  pausedUntil: string; // YYYY-MM-DD, "" when not paused
+  times: string[]; // HH:MM, Eastern
+  includeEdits: boolean;
+}
+
+export interface VideoBuilds extends VideoBuildSettings {
+  nextRunAt: string | null;
+  lastRunAt: string | null;
+  lastBuilt: string[];
+}
+
+export async function getVideoBuilds(): Promise<VideoBuilds> {
+  const res = await apiFetch("/api/admin/video-builds");
+  if (!res.ok) throw new Error("Failed to load video build settings");
+  return res.json();
+}
+
+export async function saveVideoBuilds(settings: VideoBuildSettings): Promise<VideoBuilds> {
+  const res = await apiFetch("/api/admin/video-builds", { method: "PUT", body: JSON.stringify(settings) });
+  if (!res.ok) throw new Error("Failed to save");
+  return res.json();
+}

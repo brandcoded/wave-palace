@@ -1192,3 +1192,8 @@ A default cover counts towards the "cover image" publishing rule.
 `POST /api/admin/upload/host-image` and `POST /api/host/channels/{slug}/upload/host-image`
 (PNG or WebP, transparency kept) → `{"url"}`. Channel fields: `hostImageUrl` ("" removes),
 `hostImageStyle`: `waist` | `full` | `logo`.
+
+## VR video builds (admin role only)
+
+`GET /api/admin/video-builds` → `{enabled, pausedUntil, times, includeEdits, nextRunAt, lastRunAt, lastBuilt}`.
+`PUT /api/admin/video-builds` `{enabled, pausedUntil: "YYYY-MM-DD"|"", times: ["HH:MM"] (1–4, Eastern), includeEdits}`.

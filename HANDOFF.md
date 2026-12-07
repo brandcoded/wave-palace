@@ -420,4 +420,4 @@ Full deploy steps: `docs/DEPLOYMENT.md`.
 
 ## Next group event on VRChat videos (v0.27.0) — ✅ COMPLETE
 
-VRChat videos show the next timed group event (Eastern time). The API checks once a day (and 2 minutes after a restart) and rebuilds only when an event is added, removed, moved or has started. The channel editor's Re-mux for VRChat button rebuilds at once. Automatic rebuilds are paused until 2027-01-01 (`PAUSED_UNTIL` in `next_event.py`). Details in `docs/CHANGELOG.md`.
+VRChat videos show the next timed group event (Eastern time). The API rebuilds, at the times set in Admin → Settings → Video builds, only when an event is added, removed, moved or has started. The channel editor's Re-mux for VRChat button rebuilds at once. Default: paused until 2027-01-01, then 12 PM and 6 PM Eastern. Details in `docs/CHANGELOG.md`.

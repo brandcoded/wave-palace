@@ -46,7 +46,7 @@ export function CalendarSources({
     <div className="flex flex-col gap-2">
       <p className="text-xs text-white/40">
         VRChat groups whose live and upcoming events appear on the channel page. The next timed event also appears
-        on the VRChat video, which updates itself within a day. Automatic updates are paused until January 1, 2027: use Re-mux for VRChat. Save to apply.
+        on the VRChat video, which updates at the times set in Settings → Video builds (or use Re-mux for VRChat now). Save to apply.
       </p>
       {status && (
         <p className="text-xs text-white/50">

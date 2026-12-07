@@ -19,8 +19,9 @@ from app.api.routes import host_channels, host_invites
 from app.api.routes import me as me_routes
 from app.api.routes import admin_notifications
 from app.api.routes import metrics
+from app.api.routes import admin_video_builds
 from app.api.routes import vrchat
-from app.api.dependencies import get_channel_repository, get_optional_mux_service, get_vrchat_calendar
+from app.api.dependencies import get_channel_repository, get_optional_mux_service, get_options_repository, get_vrchat_calendar
 from app.core.config import get_settings
 from app.services import next_event
 
@@ -30,12 +31,13 @@ settings = get_settings()
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    """Hourly: keep the next-event line on VRChat videos current."""
+    """Rebuild changed VRChat videos at the times set in the admin."""
     task = None
     service, calendar = get_optional_mux_service(), get_vrchat_calendar()
-    if service and calendar.configured:
+    if service:
         task = asyncio.create_task(next_event.run_forever(
-            get_channel_repository(), calendar, partial(mux.rebuild_now, service=service)
+            get_channel_repository(), calendar, partial(mux.rebuild_now, service=service),
+            get_options_repository(),
         ))
     yield
     if task:
@@ -71,6 +73,7 @@ app.include_router(admin_submissions.router)
 app.include_router(admin_artist_submissions.router)
 app.include_router(admin_uploads.router)
 app.include_router(admin_options.router)
+app.include_router(admin_video_builds.router)
 app.include_router(admin_codes.router)
 
 # Slice 9 — Code Capture + Follow Intent

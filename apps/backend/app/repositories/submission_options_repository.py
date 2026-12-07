@@ -31,6 +31,14 @@ class SubmissionOptionsRepository(ABC):
     async def set_default_cover(self, url: str) -> None:
         """Set (or clear, with "") the site-wide cover image."""
 
+    @abstractmethod
+    async def get_build_settings(self) -> dict:
+        """Stored VR video build settings; {} when never saved."""
+
+    @abstractmethod
+    async def update_build_settings(self, patch: dict) -> None:
+        """Merge *patch* into the VR video build settings."""
+
 
 class SeedSubmissionOptionsRepository(SubmissionOptionsRepository):
     def __init__(self, options: dict[str, list[str]] | None = None) -> None:
@@ -39,6 +47,13 @@ class SeedSubmissionOptionsRepository(SubmissionOptionsRepository):
             for key, value in (options or SEED_SUBMISSION_OPTIONS).items()
         }
         self._default_cover = ""
+        self._build_settings: dict = {}
+
+    async def get_build_settings(self) -> dict:
+        return dict(self._build_settings)
+
+    async def update_build_settings(self, patch: dict) -> None:
+        self._build_settings.update(patch)
 
     async def get_default_cover(self) -> str:
         return self._default_cover
@@ -61,6 +76,15 @@ class MongoSubmissionOptionsRepository(SubmissionOptionsRepository):
 
         self._client = AsyncMongoClient(uri)
         self._collection = self._client[database]["submission_options"]
+
+    async def get_build_settings(self) -> dict:
+        doc = await self._collection.find_one({"field": "video_builds"}, {"_id": 0, "field": 0})
+        return dict(doc or {})
+
+    async def update_build_settings(self, patch: dict) -> None:
+        await self._collection.update_one(
+            {"field": "video_builds"}, {"$set": {"field": "video_builds", **patch}}, upsert=True
+        )
 
     async def get_default_cover(self) -> str:
         doc = await self._collection.find_one({"field": "default_cover"})

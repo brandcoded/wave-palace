@@ -36,6 +36,7 @@ const NAV: {
     icon: Settings,
     tabs: [
       { href: "/admin/options", label: "Options" },
+      { href: "/admin/video-builds", label: "Video builds", adminOnly: true },
       { href: "/admin/users", label: "Users", adminOnly: true },
     ],
   },
