@@ -16,7 +16,7 @@ import logging
 import os
 import struct
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
 
 import httpx
@@ -134,8 +134,13 @@ class VRChatCalendar:
                     events = []
                     for row in rows or []:
                         start, end = _when(row.get("startsAt")), _when(row.get("endsAt"))
+                        if start and not end:
+                            end = start + timedelta(hours=2)  # no end time given
                         if start and end and row.get("title") and not row.get("deletedAt"):
                             events.append({"title": str(row["title"])[:120], "starts_at": start, "ends_at": end})
+                        else:
+                            logger.info("VRChat calendar %s skipped a row: keys=%s", group_id, sorted(row)[:20])
+                    logger.info("VRChat calendar %s: %d rows, %d events", group_id, len(rows or []), len(events))
                     self._groups[group_id] = (time.time(), events)
             except (httpx.HTTPError, ValueError, AttributeError):
                 self.state = "unavailable"

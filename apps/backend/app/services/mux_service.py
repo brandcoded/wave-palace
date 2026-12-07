@@ -251,11 +251,10 @@ def _drawtext_overlay(
             f":x=w-tw-{SAFE_X}:y=660:fontsize=18:fontcolor=white@0.90:{shadow}"
         )
 
-    # Bottom strip: group events, always showing, taking turns.
+    # Bottom strip: group events, fading in and out now and then, taking turns.
     parts += _event_filters(
         event_lines, event_dir, 820, 22, 16,
         bold, str(SAFE_X), 526, shadow,
-        every=_EVENT_SHOWN, shown=_EVENT_SHOWN, lead=0,
     )
 
     return ",".join(parts)
@@ -417,8 +416,6 @@ def _event_filters(
         at = f"mod(t,{cycle})"
         alpha = f"max(0,min(1,min({at}-{start},{start + shown}-{at})))"
         timing = f":alpha='{alpha}':enable='between({at},{start},{start + shown})'"
-        if len(events) == 1 and every == shown:
-            timing = ""  # nothing to take turns with: leave it up
         shared = f"fontfile={font}:x={x}:{style}{timing}"
 
         # "line" is what builds made before titles and details were separate.

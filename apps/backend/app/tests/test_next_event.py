@@ -94,10 +94,7 @@ def test_events_take_turns_and_fade(tmp_path):
     ]
     for draw in (mux_service._drawtext_overlay, mux_service._drawtext_split_screen):
         chain = draw("T", "H", "G", "M", str(font), event_lines=lines, event_dir=str(tmp_path))
-        if draw is mux_service._drawtext_split_screen:  # now and then
-            assert "between(mod(t,90),5,17)" in chain and "between(mod(t,90),50,62)" in chain
-        else:  # the bottom strip always shows one
-            assert "between(mod(t,24),0,12)" in chain and "between(mod(t,24),12,24)" in chain
+        assert "between(mod(t,90),5,17)" in chain and "between(mod(t,90),50,62)" in chain  # now and then
         assert chain.count(":alpha='") == 6  # heading, 2 title lines, details; heading, title
         assert "Party" not in chain
         read = lambda name: (tmp_path / name).read_text(encoding="utf-8")
@@ -105,3 +102,14 @@ def test_events_take_turns_and_fade(tmp_path):
         assert read("event0_1.txt").startswith("Party, Part 2")
         assert read("event0_3.txt").startswith("BYOB")
         assert read("event1_0.txt") == "UPCOMING VRCHAT EVENT"
+
+
+def test_a_single_event_still_fades_in_and_out(tmp_path):
+    from app.services import mux_service
+
+    font = tmp_path / "DejaVuSans.ttf"
+    font.write_bytes(b"")
+    chain = mux_service._drawtext_overlay(
+        "T", "H", "G", "M", str(font), event_lines=[{"title": "Only one"}], event_dir=str(tmp_path)
+    )
+    assert "between(mod(t,45),5,17)" in chain and ":alpha='" in chain
