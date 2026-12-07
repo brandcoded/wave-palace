@@ -61,6 +61,8 @@ class Channel(BaseModel):
     liveStreamUrl: str | None = None
     # Group calendars to cycle through (admin-only until events are displayed).
     calendarSources: list[dict] = Field(default_factory=list)
+    # Events typed in by an admin: {title, platform, host, starts_at, hours}.
+    manualEvents: list[dict] = Field(default_factory=list)
     # Slice 11 — Host Onboarding & Ownership (admin-only; stripped from public API)
     owner_ids: list[str] = Field(default_factory=list)
     auto_publish: bool = True

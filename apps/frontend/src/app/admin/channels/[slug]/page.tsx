@@ -52,6 +52,7 @@ import Link from "next/link";
 import { CoverPicker } from "@/features/admin/components/CoverPicker";
 import { HostImagePicker } from "@/features/admin/components/HostImagePicker";
 import { CalendarSources } from "@/features/admin/components/CalendarSources";
+import { ManualEvents } from "@/features/admin/components/ManualEvents";
 
 const EDITOR_TABS = [
   { id: "content", label: "Content" },
@@ -696,7 +697,7 @@ export default function ChannelEditPage() {
                   ? "Another video is updating. This one starts when it finishes; you can leave this page."
                   : muxing
                   ? "This is running on the server, so you can leave this page. Long mixes can take an hour or more."
-                  : "Channel info, tracks, or sponsor changed since the last video update."}
+                  : "Channel info, tracks, events, or sponsor changed since the last video update."}
               </p>
               <button
                 onClick={handleMuxVideo}
@@ -911,6 +912,11 @@ export default function ChannelEditPage() {
             value={form.calendarSources ?? []}
             onChange={(sources) => setField("calendarSources", sources)}
           />}
+        </section>
+
+        <section className={tab === "vrchat" ? "flex flex-col gap-3" : "hidden"}>
+          <h2 className="text-xs font-bold uppercase tracking-widest text-white/30">Other events</h2>
+          <ManualEvents value={form.manualEvents ?? []} onChange={(events) => setField("manualEvents", events)} />
         </section>
 
         {/* External Stream Passthrough */}

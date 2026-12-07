@@ -1197,3 +1197,8 @@ A default cover counts towards the "cover image" publishing rule.
 
 `GET /api/admin/video-builds` → `{enabled, pausedUntil, times, includeEdits, nextRunAt, lastRunAt, lastBuilt}`.
 `PUT /api/admin/video-builds` `{enabled, pausedUntil: "YYYY-MM-DD"|"", times: ["HH:MM"] (1–4, Eastern), includeEdits}`.
+
+
+## Typed events
+
+Admin channel field `manualEvents`: up to 20 of `{title, platform, host, starts_at (ISO), hours}`. Not in the public channel API; merged into `GET /api/channels/{slug}/events`.

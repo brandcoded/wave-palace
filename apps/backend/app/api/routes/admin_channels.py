@@ -24,6 +24,7 @@ from app.schemas.channel import Channel
 from app.schemas.sponsor import Sponsor
 from app.schemas.user import UserPublic
 from app.services.calendar_sources import normalize_calendar_sources
+from app.services.manual_events import normalize_manual_events
 from app.services.channel_service import ChannelService
 from app.services.mux_service import MuxService
 from app.services.notification_delivery_service import NotificationDeliveryService
@@ -81,6 +82,7 @@ def fire_new_track_notifications(
 
 # Fields whose changes require a mux update (VRChat video re-encode).
 _OVERLAY_FIELDS = {
+    "manualEvents",
     "title", "hostName", "genre", "mood",
     "visualLoopUrl", "coverImageUrl", "playlist",
     "visualizer_style", "visualizer_theme", "visualizer_backdrop",
@@ -154,6 +156,7 @@ class ChannelPatchRequest(BaseModel):
     visualizer_backdrop: str | None = None
     renderer_template: str | None = None
     calendarSources: list[dict] | None = None
+    manualEvents: list[dict] | None = None
     hostImageUrl: str | None = None  # "" removes it
     hostImageStyle: Literal["waist", "full", "logo"] | None = None
 
@@ -245,6 +248,11 @@ async def update_channel(
     if "liveStreamUrl" in patch:
         try:
             patch["liveStreamUrl"] = normalize_live_stream_url(patch["liveStreamUrl"])
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if "manualEvents" in patch:
+        try:
+            patch["manualEvents"] = normalize_manual_events(patch["manualEvents"])
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
     if "calendarSources" in patch:

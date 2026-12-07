@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 const API_BASE =
   process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") || "http://localhost:8000";
 
-type ChannelEvent = { title: string; starts_at: string; group: string; sponsored: boolean };
+type ChannelEvent = { title: string; starts_at: string; group: string; sponsored: boolean; platform?: string };
 type Events = { live: ChannelEvent[]; upcoming: ChannelEvent[] };
 
 const when = (iso: string) =>
@@ -46,6 +46,7 @@ export function ChannelEvents({ slug }: { slug: string }) {
             <p className="text-sm text-white">{e.title}</p>
             <p className="text-xs text-white/50">
               {e.live ? <span className="font-semibold text-emerald-400">● Live now</span> : when(e.starts_at)}
+              {e.platform && ` · ${e.platform}`}
               {e.group && ` · ${e.group}`}
               {e.sponsored && " · Sponsored"}
             </p>

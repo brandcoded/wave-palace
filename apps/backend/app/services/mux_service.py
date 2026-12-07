@@ -421,7 +421,7 @@ def _event_filters(
 
         # "line" is what builds made before titles and details were separate.
         title, title_size = _wrap(event.get("title") or event.get("line", ""), width, size, min_size)
-        rows = [(f"{(event.get('platform') or 'VRChat').upper()} EVENT", 14, "#38e8ff")]
+        rows = [(f"VR EVENT · {(event.get('platform') or 'VRChat').upper()}", 14, "#38e8ff")]
         rows += [(line, title_size, "white") for line in title]
         if event.get("details"):
             details, details_size = _fit(event["details"], width, min_size, 12)

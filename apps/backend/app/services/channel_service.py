@@ -26,7 +26,7 @@ _IMPRESSION_CACHE: dict[str, float] = {}
 _LISTENER_WINDOW = 900
 
 # Admin-only fields never exposed on the public channel API (Slice 11).
-PUBLIC_EXCLUDE = {"calendarSources", "owner_ids", "auto_publish"}
+PUBLIC_EXCLUDE = {"calendarSources", "manualEvents", "owner_ids", "auto_publish"}
 
 
 def active_listener_count(slug: str) -> int:

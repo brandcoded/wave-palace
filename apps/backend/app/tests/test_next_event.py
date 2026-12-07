@@ -104,10 +104,10 @@ def test_events_take_turns_and_fade(tmp_path):
         assert chain.count(":alpha='") == 6  # heading, 2 title lines, details; heading, title
         assert "Party" not in chain
         read = lambda name: (tmp_path / name).read_text(encoding="utf-8")
-        assert read("event0_0.txt") == "SOMNIUM SPACE EVENT"
+        assert read("event0_0.txt") == "VR EVENT · SOMNIUM SPACE"
         assert read("event0_1.txt").startswith("Party, Part 2")
         assert read("event0_3.txt").startswith("BYOB")
-        assert read("event1_0.txt") == "VRCHAT EVENT"
+        assert read("event1_0.txt") == "VR EVENT · VRCHAT"
 
 
 def test_a_single_event_still_fades_in_and_out(tmp_path):

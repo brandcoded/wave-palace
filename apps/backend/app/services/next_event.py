@@ -14,6 +14,8 @@ import unicodedata
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
+from app.services.manual_events import with_manual
+
 logger = logging.getLogger("wavepalace.next_event")
 
 ZONE = ZoneInfo("America/New_York")
@@ -62,15 +64,16 @@ def format_lines(upcoming: list[dict]) -> list[dict]:
 async def current_events(calendar, channel: dict, now: datetime | None = None) -> list[dict] | None:
     """The channel's event lines; None when the calendars could not be read."""
     sources = channel.get("calendarSources") or []
-    if not sources:
-        return []
-    if calendar is None or not calendar.configured:
-        return None
-    group_ids = [s["group_id"] for s in sources]
-    await calendar.refresh(group_ids)
-    if not calendar.has_data(group_ids):
-        return None
-    return format_lines(calendar.events(sources, now, limit=None)["upcoming"])
+    events: dict = {"live": [], "upcoming": []}
+    if sources:
+        if calendar is None or not calendar.configured:
+            return None
+        group_ids = [s["group_id"] for s in sources]
+        await calendar.refresh(group_ids)
+        if not calendar.has_data(group_ids):
+            return None
+        events = calendar.events(sources, now, limit=None)
+    return format_lines(with_manual(events, channel, now)["upcoming"])
 
 
 def stored_events(channel: dict, now: datetime | None = None) -> list[dict]:

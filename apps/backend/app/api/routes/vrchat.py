@@ -17,6 +17,7 @@ from app.api.dependencies import (
     get_vrchat_play_service,
 )
 from app.core.auth import get_current_admin
+from app.services.manual_events import with_manual
 from app.services.channel_service import ChannelService
 from app.services.metrics_service import resolve_range
 from app.services.stream_stats import StreamStatsService
@@ -134,7 +135,7 @@ async def channel_events(
         raise HTTPException(status_code=404, detail="Channel not found")
     sources = channel.get("calendarSources") or []
     calendar.refresh_soon([s["group_id"] for s in sources])  # never makes visitors wait
-    return calendar.events(sources)
+    return with_manual(calendar.events(sources), channel)
 
 
 @router.get("/api/admin/channels/{slug}/calendar", dependencies=[Depends(get_current_admin)])
@@ -148,5 +149,5 @@ async def calendar_status(
         raise HTTPException(status_code=404, detail="Channel not found")
     sources = channel.get("calendarSources") or []
     await calendar.refresh([s["group_id"] for s in sources])
-    events = calendar.events(sources)
+    events = with_manual(calendar.events(sources), channel)
     return {"state": calendar.state, "found": len(events["live"]) + len(events["upcoming"])}

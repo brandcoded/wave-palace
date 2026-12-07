@@ -54,6 +54,7 @@ export interface Channel {
   // External Stream Passthrough — when set, vrchatPlaybackUrl already points here.
   liveStreamUrl?: string | null;
   calendarSources?: CalendarSource[];
+  manualEvents?: ManualEvent[]; // admin only
   visualizer_style?: "none" | "waveform" | "bars" | "circular" | "blob" | "terrain";
   visualizer_theme?: "violet" | "teal" | "ember" | "rose" | "ice" | "frequency";
   visualizer_backdrop?: "overlay_video" | "overlay_image" | "replace";
@@ -73,6 +74,14 @@ export interface ChannelFilters {
   mood?: string;
   energy?: string;
   theme?: string;
+}
+
+export interface ManualEvent {
+  title: string;
+  platform: string;
+  host: string;
+  starts_at: string; // ISO
+  hours: number;
 }
 
 export interface CalendarSource {
