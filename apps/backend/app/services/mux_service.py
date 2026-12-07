@@ -171,8 +171,8 @@ def _drawtext_overlay(
     group events into a 1280x720 frame.
 
     Top left, under the wordmark (the main heading): title, host, now playing,
-    genre and mood. The host picture sits over the top panel and under the
-    bottom strip. Bottom strip (y=511-720): upcoming events, one after
+    genre and mood. The host picture sits in front of both dark panels and
+    behind all the text. Bottom strip (y=511-720): upcoming events, one after
     another, then the sponsor (left) and the follow code (right).
 
     Returns an empty string when the font file is not present so the mux still
@@ -208,9 +208,10 @@ def _drawtext_overlay(
 
     parts = [
         f"drawbox=x={SAFE_X - 16}:y=96:w={panel}:h=160:color=black@0.40:t=fill",
-        *([_with_host("", host_picture)] if host_picture else []),
         # Dark band from just under the frame's rule line (y=510) to the bottom.
         "drawbox=x=0:y=511:w=1280:h=209:color=black@0.50:t=fill",  # meets the frame's rule
+        # The host picture is in front of both panels and behind all the text.
+        *([_with_host("", host_picture)] if host_picture else []),
         *_line(
             emoji_lines, title, SAFE_X, 104, title_size, heavy, 255,
             f"drawtext=fontfile={heavy}:text={t}:x={SAFE_X}:y=104:fontsize={title_size}:fontcolor=white:{shadow}",

@@ -8,6 +8,7 @@ All notable changes to this project are documented here.
 - Hosts and admins can upload a see-through host image or group logo, shown on the right behind the text.
 - VR video text uses the Figtree font; smaller title, larger "Hosted by". The host image sits over the top panel and under the bottom strip.
 - Channel editor: a genre, mood, energy or theme that was renamed or removed from the options can now be unticked.
+- The host picture on full-bleed VR videos now sits in front of both dark panels (top and bottom) and behind all the text.
 - Upcoming events on VR videos fade in and out again (12 s every 45 s, one after another) instead of staying on screen.
 
 ## Queued label and both copy links
